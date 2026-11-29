@@ -6,6 +6,11 @@ chapter: false
 pre: " <b> 3.3. </b> "
 ---
 
+{{% notice info %}}
+* **Link bài đăng cộng đồng:** [Facebook AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)
+* **Tài liệu tham khảo:** [Kho mã nguồn AI Exam Maker](https://github.com/flwndyy/new-ai-exam-maker.git) · [Amazon SQS Standard Queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html) · [AWS Budgets Alerts](https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html)
+{{% /notice %}}
+
 # Giới thiệu AI Exam Maker: Sinh Câu hỏi bằng AI và Quản lý Đề thi trên AWS
 
 ## 1. Bối cảnh & Bài toán chuẩn bị đề thi
@@ -22,7 +27,7 @@ Nhóm chúng tôi xây dựng **AI Exam Maker** nhằm kết nối việc soạn
 
 AI Exam Maker kết hợp static frontend, .NET 10 API, background worker bất đồng bộ và PostgreSQL, bao phủ toàn bộ quy trình từ sinh câu hỏi đến công bố và xuất đề thi.
 
-![Kiến trúc AWS của AI Exam Maker: Nginx, API, Worker, PostgreSQL, SQS, Bedrock, Cognito và các dịch vụ triển khai](/images/3-BlogsPosted/3.3-Blog3/architecture.jpg)
+![Kiến trúc AWS của AI Exam Maker đánh số 1–16](/images/3-BlogsPosted/3.3-Blog3/ai-exam-maker-aws-numbered.png)
 
 *Hình 1. Kiến trúc AI Exam Maker triển khai tại AWS Asia Pacific (Singapore).*
 
@@ -79,12 +84,3 @@ Quản trị viên công bố phiên bản đã duyệt thành bản chính th�
 4. **Mọi lựa chọn hạ tầng cần minh bạch sự đánh đổi:** Hạ tầng gọn tối ưu ngân sách demo nhưng cần ghi rõ giới hạn về tính sẵn sàng và vùng xử lý dữ liệu.
 
 Hướng mở rộng tiếp theo gồm sinh câu hỏi từ tài liệu tải lên, tự động tạo đề từ ma trận (blueprint), sinh nhiều mã đề và xuất tệp DOCX.
-
----
-
-## Tài liệu tham khảo & Minh chứng đăng bài
-
-- **Minh chứng bài đăng cộng đồng:** [Xem bài viết trên nhóm Facebook AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)
-- [Kho mã nguồn dự án AI Exam Bank](https://github.com/flwndyy/new-ai-exam-maker.git)
-- [Amazon SQS Standard Queue Delivery](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html)
-- [AWS Budgets Alerts and Actions](https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html)

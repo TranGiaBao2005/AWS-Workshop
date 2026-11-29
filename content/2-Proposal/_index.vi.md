@@ -125,9 +125,9 @@ AI Exam Maker triển khai kiến trúc gọn nhẹ trên AWS tại region **`ap
 
 #### 4.4. Sơ đồ kiến trúc tổng thể
 
-![Sơ đồ kiến trúc AWS của hệ thống AI Exam Maker](/images/2-Proposal/ai-exam-maker-architecture.jpg)
+![Sơ đồ kiến trúc AWS của hệ thống AI Exam Maker đánh số 1–16](/images/2-Proposal/ai-exam-maker-aws-numbered.png)
 
-*Hình 1. Sơ đồ kiến trúc AWS của hệ thống AI Exam Maker (MVP)*
+*Hình 1. Sơ đồ kiến trúc AWS của hệ thống AI Exam Maker (đánh số 1–16)*
 
 #### 4.5. Bảo mật, Giám sát & Kiểm soát chi phí
 - Bắt buộc HTTPS với chứng chỉ Let's Encrypt tự động gia hạn trên Nginx.

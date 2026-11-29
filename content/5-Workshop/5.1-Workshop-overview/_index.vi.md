@@ -6,56 +6,83 @@ chapter : false
 pre : " <b> 5.1. </b> "
 ---
 
-### 1. Bối cảnh & Mục tiêu bài toán (Problem Statement & Scope)
+### 1. Giới thiệu AI Exam Maker
 
-Việc biên soạn câu hỏi trắc nghiệm và đề thi định kỳ tại các trường học / trung tâm đào tạo hiện vẫn tốn nhiều thời gian thủ công, khó kiểm soát quy trình duyệt chéo giữa Giáo viên – Tổ trưởng bộ môn – Quản trị viên, và dễ phát sinh sai sót về định dạng hoặc chất lượng câu hỏi.
+**AI Exam Maker** hỗ trợ giáo viên trung học phổ thông Việt Nam soạn câu hỏi và đề thi với sự trợ giúp của AI. Giáo viên chọn môn học, khối lớp, chương, dạng câu hỏi và mức độ nhận thức; nội dung AI sinh ra đi vào quy trình bản nháp (`Draft`) để giáo viên kiểm tra trước khi gửi duyệt và phê duyệt.
 
-**AI Exam Maker** giải quyết trực tiếp bài toán này bằng một nền tảng đám mây trên **AWS (`ap-southeast-1`)** cho phép:
-- **Phân quyền 3 cấp rõ ràng (`admin`, `head`, `teacher`)** qua **Amazon Cognito** (tắt tự đăng ký để kiểm soát chặt tài khoản nội bộ).
-- **Sinh câu hỏi tự động bất đồng bộ bằng Generative AI (Amazon Bedrock — Claude Haiku 4.5 / Claude Sonnet 4.6)** thông qua hàng đợi **Amazon SQS + Dead-Letter Queue**, đảm bảo giao diện web không bị treo khi tác vụ AI mất 15–45 giây.
-- **Vận hành an toàn, tiết kiệm chi phí:** không mở cổng SSH 22, không dùng Access Key dài hạn (triển khai CI/CD qua GitHub OIDC + SSM Run Command), cơ sở dữ liệu cô lập hoàn toàn trong Private Subnet, giám sát tập trung 10 CloudWatch Alarms và kiểm soát trần chi phí **$200.00/Quý**.
+Dự án kết hợp **Next.js, ASP.NET Core .NET 10 và PostgreSQL** cùng các dịch vụ AWS, kết nối liền mạch các bước sinh câu hỏi, ngân hàng câu hỏi tái sử dụng, ghép đề, duyệt chéo và xuất đề trong khi vẫn giữ quyền quyết định học thuật thuộc về con người.
 
----
-
-### 2. Kiến trúc hệ thống & Luồng dữ liệu (Architecture & Data Flow)
-
-![Sơ đồ kiến trúc AWS của hệ thống AI Exam Maker](/images/5-Workshop/5.1-Workshop-overview/ai-exam-maker-architecture.jpg)
-
-*Hình 1. Sơ đồ kiến trúc AWS tổng thể của hệ thống AI Exam Maker tại `ap-southeast-1` (Singapore).*
-
-#### Luồng hoạt động End-to-End (Data Flow)
-1. **Xác thực người dùng (Frontend SPA → Cognito):** Người dùng truy cập `https://app.khaothiai.xyz/` (tên miền trỏ bản ghi `A` về Elastic IP của EC2, **Nginx** xử lý HTTPS bằng Let's Encrypt và phục vụ trực tiếp Next.js Static Export), đăng nhập qua **Amazon Cognito** (`exammaker-dev-users`, luồng OAuth 2.0 Authorization Code + PKCE) và nhận JWT chứa nhóm quyền (`admin` / `head` / `teacher`).
-2. **Tiếp nhận yêu cầu API (Frontend → EC2 Backend .NET 10):** Trình duyệt gửi request kèm JWT tới máy chủ backend **`aem-exammaker-ec2`** (`t4g.small` gắn Elastic IP `aem-exammaker-eip`) trong VPC **`aem-demo-vpc`** (`10.20.0.0/16`). Backend nạp cấu hình runtime từ **SSM Parameter Store** (`/exammaker/dev/*`) và đọc/ghi dữ liệu nghiệp vụ xuống **Amazon RDS PostgreSQL 16** (`exammaker-dev-pg`) nằm trong 2 Private Subnets (`10.20.11.0/24`, `10.20.12.0/24`) qua cổng TCP `5432`.
-3. **Xử lý tác vụ AI bất đồng bộ (API → SQS → Worker → Amazon Bedrock):** Khi giáo viên yêu cầu sinh đề/câu hỏi bằng AI, Backend kiểm tra hạn ngạch (`AiQuota`: 10 jobs/user/ngày, `AiRateLimit`: 5 req/phút) rồi đẩy job vào hàng đợi **`exammaker-dev-ai-jobs`**. Tiến trình Worker dùng Long Polling (`20s`) nhận job, gọi **Amazon Bedrock** (Claude Haiku 4.5 / Sonnet 4.6), thẩm định đầu ra và lưu kết quả vào PostgreSQL. Job lỗi quá `3` lần tự động chuyển sang **`exammaker-dev-ai-jobs-dlq`**.
-4. **Giám sát, Cảnh báo & CI/CD:** Toàn bộ log ứng dụng đẩy về **CloudWatch Log Group** (`/exammaker/dev/app`, giữ 7 ngày) kèm 4 Metric Filters và **10 CloudWatch Alarms** báo về **SNS Topic** (`exammaker-dev-alerts`). Mã nguồn từ GitHub Actions xác thực qua **OIDC IAM Roles** (`aem-github-*-deploy-role`), đẩy gói build lên **`aem-dev-backend-artifacts-9d07a0f131`** và tự động deploy qua **SSM Run Command**.
+Bài Workshop này giải thích chi tiết kiến trúc và quy trình triển khai trong chương trình FCJ/FCAJ, dựa trên [mã nguồn commit `6acd772`](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6) và sơ đồ kiến trúc chính thức của nhóm.
 
 ---
 
-### 3. Lý do lựa chọn dịch vụ (AWS Well-Architected Alignment)
+### 2. Mục tiêu Workshop
 
-| Tầng hệ thống | Dịch vụ AWS lựa chọn | Lý do lựa chọn & Tối ưu Well-Architected |
-| :--- | :--- | :--- |
-| **Định danh & RBAC** | Amazon Cognito (`Essentials`) | Miễn phí ≤ 10.000 MAU, hỗ trợ OAuth 2.0 PKCE & Groups (`admin`, `head`, `teacher`), tắt Self-registration chống spam Bedrock. |
-| **Compute & API** | Amazon EC2 (`t4g.small`, ARM64) | Chip Graviton tiết kiệm ~20% so với x86; quản trị qua SSM Session Manager không cần mở cổng 22 SSH; không cần ALB/NAT Gateway. |
-| **Cơ sở dữ liệu** | Amazon RDS PostgreSQL 16 (`db.t4g.micro`) | Quản lý tự động (backup 3 ngày, mã hóa KMS `aws/rds` $0, ép SSL), cô lập 100% trong Private Subnets (`Public access = No`). |
-| **Xử lý bất đồng bộ** | Amazon SQS + DLQ (`Standard`) | Tách rời tác vụ AI chạy lâu (15–45s) khỏi HTTP API; Long Polling `20s` + Visibility Timeout `300s`, nằm trọn trong Free Tier 1M req/tháng. |
-| **Generative AI** | Amazon Bedrock (`Claude Haiku 4.5 / Sonnet 4.6`) | Gọi API Serverless trả tiền theo token, không tốn chi phí thuê GPU cố định; đổi model linh hoạt qua SSM Parameter Store. |
-| **Cấu hình & Bí mật** | SSM Parameter Store (`Standard`) | Quản lý tập trung 33 tham số (31 app + 2 ops secrets), chi phí **$0/tháng**, không hardcode mật khẩu. |
-| **Giám sát & Chi phí** | CloudWatch (10 Alarms), SNS, AWS Budgets | Vừa khít 10/10 alarms miễn phí, Log Retention 7 ngày, AWS Budgets $200/Quý đo trên `Unblended costs` với 4 ngưỡng cảnh báo. |
+Sau khi hoàn thành các phần thực hành, người đọc có thể:
+- Giải thích cách static frontend, API và Worker vận hành cùng nhau trên một máy chủ EC2.
+- Phân biệt rõ lưu lượng truy cập web, luồng xử lý AI bất đồng bộ và luồng triển khai CI/CD.
+- Trình bày vai trò của Cognito, Security Groups, IAM và SSM Parameter Store.
+- Theo dõi quy trình duyệt câu hỏi và phiên bản đề thi, bao gồm bước rà soát của con người và snapshot bất biến.
+- Kiểm tra bản phát hành, nhật ký CloudWatch và hạn mức sử dụng AI trong giới hạn ngân sách phát triển/demo.
 
 ---
 
-### 4. Bảng dự toán & tối ưu chi phí (Cost Estimation — AWS Pricing Calculator)
+### 3. Kiến trúc AWS
 
-Dự toán chi phí vận hành môi trường Dev/Demo tại **`ap-southeast-1` (Singapore)** (kiểm chứng bằng [AWS Pricing Calculator](https://calculator.aws/)):
+![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM](/images/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png)
 
-| Dịch vụ AWS | Cấu hình triển khai | Chi phí ước tính / tháng | Ghi chú tối ưu |
-| :--- | :--- | :---: | :--- |
-| **Amazon EC2** | `t4g.small` (2 vCPU, 2 GiB RAM) + `30 GiB gp3` | ~$17.50 | Dùng chip ARM64 Graviton; tắt máy ngoài giờ demo giảm thêm 50–60%. |
-| **Elastic IP (Public IPv4)** | 1 địa chỉ (`aem-exammaker-eip`, $0.005/giờ) | ~$3.65 | Giải phóng ngay sau demo (xem Mục 5.11). |
-| **Amazon RDS PostgreSQL** | `db.t4g.micro` Single-AZ + `20 GiB gp3` + 3-day backup | ~$16.80 | Tắt Multi-AZ & Extended Support; backup nằm trong 20 GB miễn phí. |
-| **Amazon Bedrock** | Claude Haiku 4.5 (dev) / Sonnet 4.6 (demo) | ~$5.00 – $15.00 | Giới hạn cứng `AiQuota` (`500,000` tokens/ngày toàn hệ thống). |
-| **Amazon S3** | 2 buckets (`frontend` + `backend-artifacts`, Lifecycle 30 ngày) | ~$0.50 | Tự động xóa artifact cũ sau 30 ngày. |
-| **Cognito, SQS, SSM, SNS, CloudWatch, IAM, Budgets** | Essentials ≤ 10k MAU, Long Polling 20s, Standard Tier, 10 Alarms, 7-day logs | **$0.00** | Thiết kế nằm trọn trong **AWS Free Tier**. |
-| **NAT Gateway / Load Balancer** | **0 NAT Gateways, 0 Load Balancers** | **$0.00** | Tiết kiệm >$50/tháng so với kiến trúc NAT + ALB truyền thống. |
-| **TỔNG ƯỚC TÍNH** | **Toàn bộ hạ tầng AI Exam Maker** | **~$43 – $53 / tháng** | **~$130 – $160 / Quý — luôn nằm an toàn dưới trần ngân sách `$200.00/Quý`!** |
+*Hình 1. Sơ đồ kiến trúc AI Exam Maker chính thức của nhóm (đánh số 1–16). EC2 `t4g.small` (ARM64) chạy frontend, API và Worker; RDS PostgreSQL 16 dùng `db.t4g.micro`, Single-AZ.*
+
+Toàn bộ hạ tầng đặt tại **`ap-southeast-1` (Singapore)**. Máy chủ EC2 nằm trong Public Subnet gắn Elastic IP, còn RDS nằm trong Private Subnet. Tên miền ứng dụng trỏ về Elastic IP và Nginx xử lý HTTPS bằng chứng chỉ Let's Encrypt.
+
+| Thành phần | Trách nhiệm trong hệ thống |
+| :--- | :--- |
+| **VPC, Subnets & Internet Gateway** | Tách biệt lớp truy cập công khai của EC2 khỏi lớp cơ sở dữ liệu riêng tư. |
+| **EC2 `t4g.small`, ARM64** | Chạy Nginx, static frontend, .NET API và .NET Worker trên cùng 1 máy chủ gọn nhẹ. |
+| **Nginx & Next.js** | Phục vụ bản Next.js static export và proxy `/api/*` vào API nội bộ. Cổng 80 xử lý ACME challenge & chuyển hướng HTTPS; cổng 443 phục vụ ứng dụng. |
+| **ASP.NET Core API** | Xác thực người dùng, kiểm tra phân quyền, quản lý câu hỏi/đề thi, kiểm soát hạn ngạch request và tạo AI job. |
+| **.NET Worker, SQS & DLQ** | Xử lý job AI tách khỏi HTTP request; quản lý retry, khôi phục và cách ly lỗi. |
+| **Amazon Bedrock** | Sinh câu hỏi tự động và tùy chọn thực hiện thẩm định đáp án độc lập. |
+| **Amazon RDS PostgreSQL 16** | Lưu người dùng, danh mục, câu hỏi, phiên bản đề thi, snapshot, job và audit log (`db.t4g.micro`, Single-AZ, Private Subnet). |
+| **Amazon Cognito** | Cung cấp đăng nhập Authorization Code + PKCE; chỉ quản trị viên cấp tài khoản (tắt self-registration). |
+| **S3 & GitHub Actions** | Lưu gói release trên S3 và build/deploy qua IAM Roles xác thực bằng OIDC. |
+| **Systems Manager** | Dùng Session Manager quản trị không mở SSH và Run Command để triển khai lên EC2. |
+| **Parameter Store & AWS KMS** | Lưu cấu hình & bí mật; bảo vệ `SecureString` bằng mã hóa KMS và quyền giải mã IAM. |
+| **CloudWatch & SNS** | Thu thập log & metric, đánh giá 10 alarms và gửi thông báo email cho đội kỹ thuật. |
+
+Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT Gateway hay RDS Multi-AZ để nằm gọn trong ngân sách **200 USD**. Dữ liệu ứng dụng lưu tại Singapore, nhưng profile `global.*` của Bedrock có thể định tuyến xử lý AI sang region khác — giao diện luôn cảnh báo giáo viên không nhập dữ liệu cá nhân hay tài liệu bản quyền vào ô ghi chú AI.
+
+---
+
+### 4. Luồng hoạt động chính của ứng dụng
+
+1. **Đăng nhập:** Cognito xác thực giáo viên; API kiểm tra access token và tài khoản trong DB để xác định vai trò, tổ bộ môn và quyền sở hữu.
+2. **Gửi yêu cầu sinh câu hỏi:** Giáo viên chọn tiêu chí; API kiểm tra quyền & hạn ngạch, tạo job `Queued` và gửi `jobId` vào SQS; frontend poll tiến độ.
+3. **Sinh câu hỏi:** Worker khóa nhận job để tránh xử lý trùng, kiểm tra trần token trước mỗi lần gọi Bedrock, sau đó phân tích và kiểm tra schema đầu ra.
+4. **Lọc trùng & thẩm định:** Tự động loại bỏ câu trùng trong lô hoặc trùng ngân hàng cùng môn/chương. Bước thẩm định đáp án độc lập áp dụng cho trắc nghiệm, đúng/sai và trả lời ngắn (tự luận do giáo viên đánh giá).
+5. **Rà soát bản nháp:** Câu hỏi AI lưu ở trạng thái `Draft`; giáo viên kiểm tra nội dung, đáp án, lời giải, đánh dấu đã rà soát rồi gửi duyệt.
+6. **Phê duyệt câu hỏi:** Tổ trưởng cùng bộ môn (hoặc quản trị viên) duyệt hoặc trả lại kèm góp ý; tác giả không được tự duyệt nội dung của mình.
+7. **Ghép & duyệt đề thi:** Giáo viên nộp phiên bản gồm các câu hỏi đã `Approved`; thao tác nộp đóng băng nội dung thành snapshot bất biến kèm mã băm.
+8. **Công bố & xuất đề:** Quản trị viên công bố phiên bản đã duyệt. Quy tắc phân quyền tách riêng đề học sinh khỏi bản đáp án & lời giải; hỗ trợ xuất PDF qua trình duyệt kèm công thức KaTeX.
+
+---
+
+### 5. Triển khai, Vận hành & Tóm tắt Chi phí
+
+**Luồng CI/CD:** `GitHub Actions → S3 → SSM Run Command → EC2 → Nginx`
+
+- Khi có thay đổi trên nhánh `main`, workflow frontend build Next.js ra `out/`, đóng gói kèm checksum SHA-256, tải lên S3 riêng tư và dùng SSM Run Command yêu cầu EC2 tải về, kiểm tra, giải nén và trỏ symlink `current` (giữ tối đa **5 bản release** để rollback nhanh).
+- Workflow backend riêng biệt build API & Worker cho `linux-arm64` kèm EF Core migration bundle và triển khai qua S3 & SSM.
+- **Dự toán & Kiểm soát chi phí (2 Tháng):** Tổng dự toán hạ tầng & Bedrock là **$101.30 tạm tính + $45.00 dự phòng = $146.30 ≤ $200.00** (~$166.90 nếu chạy EC2/RDS 24/7). Kết hợp hạn ngạch ứng dụng, trần token, AWS Budgets (`50%`, `80%`, `100%`, `Forecasted 80%`) và quy trình dọn dẹp triệt để (Mục 5.11).
+
+---
+
+### 6. Phạm vi, Trạng thái triển khai & Tài liệu tham khảo
+
+Workshop tập trung vào quy trình soạn thảo, duyệt và xuất đề thi trên AWS. Tổ chức thi trực tuyến, nộp bài học sinh và chấm điểm tự động nằm ngoài phạm vi bài này.
+
+- [Ngữ cảnh dự án: phạm vi, quy trình và kiến trúc](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md)
+- [AWS Runbook: mạng, EC2, RDS, DNS và HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md)
+- [Frontend CI/CD qua S3, SSM và EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o7-frontend-cicd.md)
+- [Worker sinh câu hỏi, lọc trùng và thẩm định đáp án](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs)
+- [Quy trình duyệt câu hỏi](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a6-question-workflow.md) và [phiên bản đề thi, snapshot & công bố](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a7-exam-workflow.md)

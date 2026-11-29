@@ -138,9 +138,9 @@ AI Exam Maker uses a compact AWS architecture in the `ap-southeast-1` (Singapore
 
 #### 4.4. Overall Architecture Diagram
 
-![AI Exam Maker AWS architecture showing EC2, RDS, SQS, Bedrock, Cognito, and deployment services](/images/2-Proposal/ai-exam-maker-architecture.jpg)
+![AI Exam Maker AWS architecture numbered 1–16 showing EC2, RDS, SQS, Bedrock, Cognito, and deployment services](/images/2-Proposal/ai-exam-maker-aws-numbered.png)
 
-*Figure 1. AWS architecture of AI Exam Maker (MVP)*
+*Figure 1. AWS architecture of AI Exam Maker (numbered 1–16)*
 
 #### 4.5. Security, Observability & Cost Control
 - HTTPS for all user traffic, with TLS terminated by Nginx using a Let's Encrypt certificate renewed automatically.

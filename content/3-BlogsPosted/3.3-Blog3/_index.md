@@ -6,6 +6,11 @@ chapter: false
 pre: " <b> 3.3. </b> "
 ---
 
+{{% notice info %}}
+* **Community Post Proof:** [Facebook AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)
+* **References:** [AI Exam Maker Repository](https://github.com/flwndyy/new-ai-exam-maker.git) · [Amazon SQS Standard Queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html) · [AWS Budgets Alerts](https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html)
+{{% /notice %}}
+
 # Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS
 
 ## 1. Background & The Exam Preparation Challenge
@@ -24,7 +29,7 @@ The project is developed within the FCJ/FCAJ program, with a **USD 200 AWS credi
 
 AI Exam Maker combines a static frontend, a .NET API, an asynchronous worker, and PostgreSQL. Its frontend screens and backend services cover the workflow from question generation to exam publication and export.
 
-![AI Exam Maker AWS architecture: Nginx, API, worker, PostgreSQL, SQS, Bedrock, Cognito, and deployment services](/images/3-BlogsPosted/3.3-Blog3/architecture.jpg)
+![AI Exam Maker AWS architecture numbered 1–16](/images/3-BlogsPosted/3.3-Blog3/ai-exam-maker-aws-numbered.png)
 
 *Figure 1. Proposed AI Exam Maker architecture in AWS Asia Pacific (Singapore).*
 
@@ -87,12 +92,3 @@ An administrator publishes an approved version. **Publication marks an approved 
 4. **Infrastructure choices should expose their trade-offs.** A compact demonstration deployment lowers cost and simplifies operations while clearly documenting availability and data-residency boundaries.
 
 Future extensions include document-grounded generation, automatic exam assembly from blueprints, multiple exam variants, and DOCX export.
-
----
-
-## References & Community Post Proof
-
-- **Community Post Proof:** [View published post on AWS Study Group Facebook](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)
-- [AI Exam Bank project repository](https://github.com/flwndyy/new-ai-exam-maker.git)
-- [Amazon SQS standard queue delivery](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html)
-- [AWS Budgets alerts and actions](https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html)
