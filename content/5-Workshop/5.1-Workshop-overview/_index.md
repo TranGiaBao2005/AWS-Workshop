@@ -19,12 +19,12 @@ Authoring multiple-choice question banks and periodic exams manually is time-con
 
 ### 2. System Architecture & Data Flow
 
-{{% notice info %}}
-**AWS Architecture Diagram (draw.io):** Place the team's official draw.io AWS Architecture diagram (using the latest AWS Architecture Icons) at `/images/5-Workshop/5.1-Workshop-overview/architecture.png`.
-{{% /notice %}}
+![AI Exam Maker AWS Architecture Diagram](/images/5-Workshop/5.1-Workshop-overview/ai-exam-maker-architecture.jpg)
+
+*Figure 1. Overall AWS architecture of AI Exam Maker in `ap-southeast-1` (Singapore).*
 
 #### End-to-End Workflow (Data Flow)
-1. **Authentication (Frontend SPA → Cognito):** Users open the Next.js Static Export (`https://app.khaothiai.xyz/`) hosted on Amazon S3 (`exam-maker-frontend-cloudmiracle`), sign in via **Amazon Cognito** (`exammaker-dev-users`, OAuth 2.0 Authorization Code + PKCE), and receive JWTs carrying their RBAC group (`admin` / `head` / `teacher`).
+1. **Authentication (Frontend SPA → Cognito):** Users open `https://app.khaothiai.xyz/` (domain `A` record pointing to the EC2 Elastic IP; **Nginx** terminates HTTPS via Let's Encrypt and serves the Next.js Static Export directly), sign in via **Amazon Cognito** (`exammaker-dev-users`, OAuth 2.0 Authorization Code + PKCE), and receive JWTs carrying their RBAC group (`admin` / `head` / `teacher`).
 2. **API & Data Persistence (Frontend → EC2 .NET 10 Backend → RDS):** Requests carrying JWTs hit **`aem-exammaker-ec2`** (`t4g.small` with Elastic IP `aem-exammaker-eip`) inside **`aem-demo-vpc`** (`10.20.0.0/16`). The backend loads runtime config from **SSM Parameter Store** (`/exammaker/dev/*`) and reads/writes domain data to **Amazon RDS PostgreSQL 16** (`exammaker-dev-pg`) isolated in 2 Private Subnets (`10.20.11.0/24`, `10.20.12.0/24`) over TCP port `5432`.
 3. **Async AI Generation (API → SQS → Worker → Amazon Bedrock):** When a teacher triggers AI question generation, the API enforces quotas (`AiQuota`: 10 jobs/user/day, `AiRateLimit`: 5 req/min) and enqueues a job to **`exammaker-dev-ai-jobs`**. The background Worker consumes jobs with Long Polling (`20s`), invokes **Amazon Bedrock** (Claude Haiku 4.5 / Sonnet 4.6), validates outputs, and persists results to PostgreSQL. Jobs failing more than `3` times automatically move to **`exammaker-dev-ai-jobs-dlq`**.
 4. **Observability & Keyless CI/CD:** Application logs stream to **CloudWatch Log Group** (`/exammaker/dev/app`, 7-day retention) with 4 Metric Filters and **10 CloudWatch Alarms** routing alerts to **SNS Topic** (`exammaker-dev-alerts`). GitHub Actions authenticates via **OIDC IAM Roles** (`aem-github-*-deploy-role`), uploads release bundles to **`aem-dev-backend-artifacts-9d07a0f131`**, and deploys via **SSM Run Command**.

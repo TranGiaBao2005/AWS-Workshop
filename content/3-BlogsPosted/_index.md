@@ -25,6 +25,8 @@ _(Reserved placeholder directory for the next technical article during the inter
 
 ---
 
-### [3.3. Blog 3 (Upcoming)](3.3-Blog3/)
+### [3.3. Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS](3.3-Blog3/)
 
-_(Reserved placeholder directory for subsequent technical articles during the internship)_
+- **Team Authors:** AI Exam Maker Engineering Team (First Cloud AI Journey).
+- **Community Post Proof:** [View published post on AWS Study Group Facebook](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)
+- **Summary:** Architectural walkthrough and engineering trade-offs behind **AI Exam Maker** on AWS (`ap-southeast-1`) within a USD 200 credit budget — combining Next.js static export, .NET 10 API & Worker, Amazon RDS PostgreSQL 16, Amazon SQS + DLQ, Amazon Bedrock, and department-level exam approval workflows.

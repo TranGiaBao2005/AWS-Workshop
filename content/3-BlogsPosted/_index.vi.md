@@ -25,6 +25,8 @@ _(Thư mục dự phòng dành cho bài viết tiếp theo trong kỳ thực t�
 
 ---
 
-### [3.3. Blog 3 (Đang cập nhật)](3.3-Blog3/)
+### [3.3. Giới thiệu AI Exam Maker: Sinh Câu hỏi bằng AI và Quản lý Đề thi trên AWS](3.3-Blog3/)
 
-_(Thư mục dự phòng dành cho bài viết tiếp theo trong kỳ thực tập)_
+- **Tác giả nhóm:** Đội ngũ phát triển AI Exam Maker (First Cloud AI Journey).
+- **Minh chứng bài đăng cộng đồng:** [Xem bài viết trên nhóm Facebook AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)
+- **Tóm tắt nội dung:** Giới thiệu kiến trúc và quy trình vận hành nền tảng **AI Exam Maker** trên AWS (`ap-southeast-1`) trong ngân sách 200 USD Credit — kết hợp Next.js static export, .NET 10 API & Worker, Amazon RDS PostgreSQL 16, Amazon SQS + DLQ, Amazon Bedrock và quy trình rà soát/phê duyệt đề thi cấp tổ bộ môn.

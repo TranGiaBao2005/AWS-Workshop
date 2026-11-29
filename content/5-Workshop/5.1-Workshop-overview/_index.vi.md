@@ -19,12 +19,12 @@ Việc biên soạn câu hỏi trắc nghiệm và đề thi định kỳ tại 
 
 ### 2. Kiến trúc hệ thống & Luồng dữ liệu (Architecture & Data Flow)
 
-{{% notice info %}}
-**Sơ đồ kiến trúc AWS (draw.io):** Chèn sơ đồ kiến trúc chuẩn AWS Icons (export từ draw.io của nhóm) tại `/images/5-Workshop/5.1-Workshop-overview/architecture.png` khi chốt bản đồ nhóm.
-{{% /notice %}}
+![Sơ đồ kiến trúc AWS của hệ thống AI Exam Maker](/images/5-Workshop/5.1-Workshop-overview/ai-exam-maker-architecture.jpg)
+
+*Hình 1. Sơ đồ kiến trúc AWS tổng thể của hệ thống AI Exam Maker tại `ap-southeast-1` (Singapore).*
 
 #### Luồng hoạt động End-to-End (Data Flow)
-1. **Xác thực người dùng (Frontend SPA → Cognito):** Người dùng truy cập giao diện Next.js Static Export (`https://app.khaothiai.xyz/`) được host trên Amazon S3 (`exam-maker-frontend-cloudmiracle`), đăng nhập qua **Amazon Cognito** (`exammaker-dev-users`, luồng OAuth 2.0 Authorization Code + PKCE) và nhận JWT chứa nhóm quyền (`admin` / `head` / `teacher`).
+1. **Xác thực người dùng (Frontend SPA → Cognito):** Người dùng truy cập `https://app.khaothiai.xyz/` (tên miền trỏ bản ghi `A` về Elastic IP của EC2, **Nginx** xử lý HTTPS bằng Let's Encrypt và phục vụ trực tiếp Next.js Static Export), đăng nhập qua **Amazon Cognito** (`exammaker-dev-users`, luồng OAuth 2.0 Authorization Code + PKCE) và nhận JWT chứa nhóm quyền (`admin` / `head` / `teacher`).
 2. **Tiếp nhận yêu cầu API (Frontend → EC2 Backend .NET 10):** Trình duyệt gửi request kèm JWT tới máy chủ backend **`aem-exammaker-ec2`** (`t4g.small` gắn Elastic IP `aem-exammaker-eip`) trong VPC **`aem-demo-vpc`** (`10.20.0.0/16`). Backend nạp cấu hình runtime từ **SSM Parameter Store** (`/exammaker/dev/*`) và đọc/ghi dữ liệu nghiệp vụ xuống **Amazon RDS PostgreSQL 16** (`exammaker-dev-pg`) nằm trong 2 Private Subnets (`10.20.11.0/24`, `10.20.12.0/24`) qua cổng TCP `5432`.
 3. **Xử lý tác vụ AI bất đồng bộ (API → SQS → Worker → Amazon Bedrock):** Khi giáo viên yêu cầu sinh đề/câu hỏi bằng AI, Backend kiểm tra hạn ngạch (`AiQuota`: 10 jobs/user/ngày, `AiRateLimit`: 5 req/phút) rồi đẩy job vào hàng đợi **`exammaker-dev-ai-jobs`**. Tiến trình Worker dùng Long Polling (`20s`) nhận job, gọi **Amazon Bedrock** (Claude Haiku 4.5 / Sonnet 4.6), thẩm định đầu ra và lưu kết quả vào PostgreSQL. Job lỗi quá `3` lần tự động chuyển sang **`exammaker-dev-ai-jobs-dlq`**.
 4. **Giám sát, Cảnh báo & CI/CD:** Toàn bộ log ứng dụng đẩy về **CloudWatch Log Group** (`/exammaker/dev/app`, giữ 7 ngày) kèm 4 Metric Filters và **10 CloudWatch Alarms** báo về **SNS Topic** (`exammaker-dev-alerts`). Mã nguồn từ GitHub Actions xác thực qua **OIDC IAM Roles** (`aem-github-*-deploy-role`), đẩy gói build lên **`aem-dev-backend-artifacts-9d07a0f131`** và tự động deploy qua **SSM Run Command**.
