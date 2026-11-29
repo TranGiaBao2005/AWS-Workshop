@@ -14,7 +14,7 @@ In this workshop, we architect, provision, validate, and tear down the end-to-en
 
 #### Workshop Structure (FCAJ Standard)
 
-1. [5.1. Overview, Architecture & Cost Estimation](5.1-Workshop-overview/)
+1. [5.1. Overview, Architecture & Cost](5.1-Workshop-overview/)
 2. [5.2. Prerequisites](5.2-Prerequisites/)
 3. [5.3. Amazon Cognito Setup (User Pool, SPA PKCE & 3 Groups)](5.3-Cognito/)
 4. [5.4. Amazon RDS PostgreSQL 16 Database Setup](5.4-RDS-PostgreSQL/)
@@ -23,5 +23,5 @@ In this workshop, we architect, provision, validate, and tear down the end-to-en
 7. [5.7. Amazon SNS Alerts & CloudWatch Monitoring Setup](5.7-CloudWatch-And-SNS/)
 8. [5.8. Cost Control with AWS Budgets ($200/Quarter)](5.8-AWS-Budgets/)
 9. [5.9. IAM Roles & S3 Artifact Bucket Setup for CI/CD](5.9-IAM-And-S3-CD/)
-10. [5.10. Testing, Validation & Live Demo](5.10-Testing-And-Demo/)
+10. [5.10. Testing, Validation & Demo](5.10-Testing-And-Demo/)
 11. [5.11. Clean up](5.11-Cleanup/)

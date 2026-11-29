@@ -1,20 +1,20 @@
 ---
-title : "Workshop"
-date : 2024-01-01
-weight : 5
-chapter : false
-pre : " <b> 5. </b> "
+title: "Workshop"
+date: 2024-01-01
+weight: 5
+chapter: false
+pre: " <b> 5. </b> "
 ---
 
 # Triển khai Hạ tầng AWS cho Hệ thống AI Exam Maker
 
 #### Tổng quan
 
-Trong bài Workshop này, chúng ta thiết kế, triển khai, kiểm thử và dọn dẹp trọn vẹn hạ tầng đám mây trên **AWS (`ap-southeast-1` — Singapore)** cho nền tảng tạo và quản lý ngân hàng câu hỏi / đề thi tự động bằng AI (**AI Exam Maker**), tuân thủ **AWS Well-Architected Framework** (bảo mật quyền tối thiểu *Least Privilege*, không dùng NAT Gateway, không mở cổng SSH 22, không dùng Access Key dài hạn) trong trần ngân sách **$200.00/Quý**.
+Trong bài Workshop này, chúng ta thiết kế, triển khai, kiểm thử và dọn dẹp trọn vẹn hạ tầng đám mây trên **AWS (`ap-southeast-1` — Singapore)** cho nền tảng tạo và quản lý ngân hàng câu hỏi / đề thi tự động bằng AI (**AI Exam Maker**), tuân thủ **AWS Well-Architected Framework** (bảo mật quyền tối thiểu _Least Privilege_, không dùng NAT Gateway, không mở cổng SSH 22, không dùng Access Key dài hạn) trong trần ngân sách **$200.00/Quý**.
 
 #### Cấu trúc nội dung Workshop (chuẩn FCAJ)
 
-1. [5.1. Tổng quan, Kiến trúc & Dự toán chi phí (Overview, Architecture & Cost)](5.1-Workshop-overview/)
+1. [5.1. Tổng quan, Kiến trúc & Chi phí (Overview, Architecture & Cost)](5.1-Workshop-overview/)
 2. [5.2. Điều kiện tiên quyết (Prerequisites)](5.2-Prerequisites/)
 3. [5.3. Thiết lập Amazon Cognito (User Pool, SPA PKCE & 3 Groups)](5.3-Cognito/)
 4. [5.4. Thiết lập Cơ sở dữ liệu Amazon RDS PostgreSQL 16](5.4-RDS-PostgreSQL/)
