@@ -1,9 +1,9 @@
 ---
 title : "Thiết lập IAM Roles & S3 Artifact Bucket"
 date : 2024-01-01
-weight : 8
+weight : 9
 chapter : false
-pre : " <b> 5.8. </b> "
+pre : " <b> 5.9. </b> "
 ---
 
 Trong phần này, chúng ta thiết lập nền tảng bảo mật không dùng cổng SSH (port 22) và không dùng Access Key dài hạn cho vận hành & CI/CD: gồm **3 IAM Roles** (`aem-*`) theo chuẩn **Least Privilege / GitHub OIDC** và **S3 Artifact Bucket riêng tư** (`aem-dev-backend-artifacts-9d07a0f131`) kèm Lifecycle 30 ngày.
@@ -48,3 +48,20 @@ Mở **AWS IAM → Roles** và lọc theo tiền tố `aem-` để kiểm tra đ
 * *Lifecycle rule:* tự động xóa các gói artifact bản build cũ sau `30 days` để tránh tích lũy dung lượng lưu trữ không cần thiết.
 
 ![Cấu hình ACLs disabled, Block all public access và SSE-S3](/images/5-Workshop/5.8-IAM-And-S3-CD/19.2.png)
+---
+
+### 3. Kiểm chứng bằng AWS CLI
+
+```bash
+# Chạy script nghiệm thu tự động cho 3 IAM Roles & S3 Artifact Bucket
+./infra/deploy/verify-backend-cd.sh
+
+# Hoặc kiểm tra 3 IAM Roles tiền tố aem-
+aws iam list-roles --query 'Roles[?starts_with(RoleName, em-)].RoleName'
+```
+
+{{% notice tip %}}
+**Zero Long-Lived Credentials & Không mở cổng 22 SSH:**
+- Toàn bộ quy trình quản trị máy chủ dùng **SSM Session Manager** (AmazonSSMManagedInstanceCore) thay cho SSH port 22.
+- Pipeline CI/CD GitHub Actions dùng **OIDC Federation** cấp token tạm thời ngắn hạn (khóa chặt nhánh main), loại bỏ hoàn toàn rủi ro lộ AWS Access Key / Secret Key.
+{{% /notice %}}

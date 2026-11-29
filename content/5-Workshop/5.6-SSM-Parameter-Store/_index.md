@@ -1,9 +1,9 @@
 ---
 title : "SSM Parameter Store Configuration"
 date : 2024-01-01
-weight : 5
+weight : 6
 chapter : false
-pre : " <b> 5.5. </b> "
+pre : " <b> 5.6. </b> "
 ---
 
 In this section, we centralize all **33 application parameters and operational secrets** in **AWS Systems Manager Parameter Store** on the **Standard tier ($0/month)** — eliminating hardcoded secrets in source code and avoiding plaintext `.env` files on the EC2 instance.
@@ -50,3 +50,24 @@ Key AI cost-guardrail parameters stored in SSM:
   - `PermitLimit = 5` requests / `Window = 00:01:00` (1 minute)
 
 ![Verify all 33 parameters in SSM Parameter Store](/images/5-Workshop/5.5-SSM-Parameter-Store/12.png)
+---
+
+### 3. Verification via AWS CLI
+
+```bash
+# Run the automated verification script for all 33 parameters
+./infra/ssm/verify-ssm.sh
+
+# Or count parameters under the application namespace /exammaker/dev/
+aws ssm get-parameters-by-path \
+  --path "/exammaker/dev" \
+  --recursive \
+  --region ap-southeast-1 \
+  --query 'length(Parameters)'
+```
+
+{{% notice tip %}}
+**Least Privilege Security Design:**
+- Isolating 2 administrative DB secrets under /exammaker-ops/dev/* ensures em-exammaker-ec2-role can only read /exammaker/dev/*, preventing runtime exposure of admin credentials.
+- Keeping all parameters on the **Standard tier** with default KMS key lias/aws/ssm maintains **/month** configuration management cost.
+{{% /notice %}}

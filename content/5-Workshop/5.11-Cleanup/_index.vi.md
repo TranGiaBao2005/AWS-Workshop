@@ -1,9 +1,9 @@
 ---
 title : "Dọn dẹp tài nguyên"
 date : 2024-01-01
-weight : 9
+weight : 11
 chapter : false
-pre : " <b> 5.9. </b> "
+pre : " <b> 5.11. </b> "
 ---
 
 Tài liệu hướng dẫn quy trình giải phóng toàn bộ tài nguyên hạ tầng của dự án **AI Exam Maker** tại region **`ap-southeast-1` (Singapore)** sau khi hoàn tất demo và đánh giá dự án, đảm bảo không phát sinh chi phí ngầm ngoài ý muốn.

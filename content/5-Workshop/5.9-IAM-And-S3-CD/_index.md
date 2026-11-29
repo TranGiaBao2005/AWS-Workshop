@@ -1,9 +1,9 @@
 ---
 title : "IAM Roles & S3 Artifact Bucket Setup"
 date : 2024-01-01
-weight : 8
+weight : 9
 chapter : false
-pre : " <b> 5.8. </b> "
+pre : " <b> 5.9. </b> "
 ---
 
 In this section, we establish a keyless, SSH-free security foundation for operations and CI/CD: **3 IAM Roles** (`aem-*`) enforcing **Least Privilege / GitHub OIDC** and a **private S3 Artifact Bucket** (`aem-dev-backend-artifacts-9d07a0f131`) with a 30-day automatic expiration lifecycle rule.
@@ -48,3 +48,20 @@ Open **AWS IAM → Roles** and filter by prefix `aem-` to verify all **3 project
 * *Lifecycle rule:* automatically expire old build artifacts after `30 days` to avoid unnecessary storage accumulation.
 
 ![Configure ACLs disabled, Block all public access, and SSE-S3](/images/5-Workshop/5.8-IAM-And-S3-CD/19.2.png)
+---
+
+### 3. Verification via AWS CLI
+
+```bash
+# Run the automated verification script for 3 IAM Roles & S3 Artifact Bucket
+./infra/deploy/verify-backend-cd.sh
+
+# Or list all project IAM Roles with prefix aem-
+aws iam list-roles --query 'Roles[?starts_with(RoleName, em-)].RoleName'
+```
+
+{{% notice tip %}}
+**Zero Long-Lived Credentials & No Open SSH Port 22:**
+- Server administration runs exclusively over **SSM Session Manager** (AmazonSSMManagedInstanceCore), keeping port 22 closed.
+- GitHub Actions CI/CD authenticates via **OIDC Federation** scoped strictly to the main branch, completely eliminating static AWS Access Keys.
+{{% /notice %}}

@@ -1,9 +1,9 @@
 ---
 title : "Thiết lập Hàng đợi Amazon SQS & DLQ"
 date : 2024-01-01
-weight : 4
+weight : 5
 chapter : false
-pre : " <b> 5.4. </b> "
+pre : " <b> 5.5. </b> "
 ---
 
 Trong phần này, chúng ta thiết lập kiến trúc xử lý bất đồng bộ bằng **Amazon SQS** cho các tác vụ sinh câu hỏi và thẩm định đáp án bằng AI (kéo dài 15–45 giây), bao gồm hàng đợi thư chết **Dead-Letter Queue** (`exammaker-dev-ai-jobs-dlq`) và hàng đợi chính (`exammaker-dev-ai-jobs`) với **Visibility timeout 300 giây**, **Long Polling 20 giây** và **Redrive Policy (`maxReceiveCount = 3`)**.
@@ -58,3 +58,20 @@ Trong phần này, chúng ta thiết lập kiến trúc xử lý bất đồng b
 Kiểm tra màn hình tổng quan **Amazon SQS → Queues** xác nhận đã có đủ **2 hàng đợi** (`exammaker-dev-ai-jobs` và `exammaker-dev-ai-jobs-dlq`) ở trạng thái sạch (`Messages available = 0`, `Messages in flight = 0`):
 
 ![Xác nhận danh sách 2 hàng đợi SQS sẵn sàng](/images/5-Workshop/5.4-SQS-And-DLQ/10.png)
+---
+
+### 4. Kiểm chứng bằng AWS CLI
+
+```bash
+# Chạy script nghiệm thu tự động cho SQS & DLQ
+./infra/sqs/verify-sqs.sh
+
+# Hoặc liệt kê các hàng đợi của dự án
+aws sqs list-queues --queue-name-prefix exammaker-dev --region ap-southeast-1
+```
+
+{{% notice tip %}}
+**Độ tin cậy & Tối ưu Chi phí (Reliability & Cost Pillars):**
+- **Visibility timeout = 300s** đảm bảo lớn hơn thời gian Worker gọi Amazon Bedrock (15–45 giây), ngăn SQS giao trùng cùng một job cho nhiều tiến trình.
+- **Long Polling (ReceiveMessageWaitTimeSeconds = 20)** giảm ~99% số lượng empty polling requests, giúp toàn bộ lưu lượng SQS nằm trọn trong hạn mức **1 triệu request miễn phí/tháng**.
+{{% /notice %}}

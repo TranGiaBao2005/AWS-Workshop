@@ -1,9 +1,9 @@
 ---
 title : "Thiết lập Amazon RDS PostgreSQL 16"
 date : 2024-01-01
-weight : 3
+weight : 4
 chapter : false
-pre : " <b> 5.3. </b> "
+pre : " <b> 5.4. </b> "
 ---
 
 Trong phần này, chúng ta triển khai cơ sở dữ liệu **Amazon RDS PostgreSQL 16.13-R2** (`exammaker-dev-pg`) nằm hoàn toàn trong **2 Private Subnets** (`aem-private-a` và `aem-private-b`) thuộc VPC `aem-demo-vpc`, sử dụng dòng chip ARM64 Graviton `db.t4g.micro`, ổ đĩa `gp3` 20 GiB, mã hóa `aws/rds` ($0) và sao lưu tự động 3 ngày.
@@ -100,3 +100,23 @@ Mở mục **Additional configuration** và cấu hình các thông số bảo m
 Bấm **Create database** để khởi tạo instance `exammaker-dev-pg`.
 
 ![Cấu hình database exammaker, mã hóa aws/rds và Automated Backup 3 ngày](/images/5-Workshop/5.3-RDS-PostgreSQL/7.png)
+---
+
+### 5. Kiểm chứng bằng AWS CLI
+
+```bash
+# Chạy script nghiệm thu tự động cho RDS PostgreSQL 16
+./infra/rds/verify-rds.sh
+
+# Hoặc kiểm tra trạng thái, Private access và Encryption qua AWS CLI
+aws rds describe-db-instances \
+  --db-instance-identifier exammaker-dev-pg \
+  --region ap-southeast-1 \
+  --query 'DBInstances[0].{Status:DBInstanceStatus,Class:DBInstanceClass,Public:PubliclyAccessible,Encrypted:StorageEncrypted,MultiAZ:MultiAZ}'
+```
+
+{{% notice tip %}}
+**Tối ưu Chi phí & Bảo mật (Cost & Security Pillars):**
+- Đặt RDS hoàn toàn trong **2 Private Subnets** (PubliclyAccessible = false) và không dùng NAT Gateway giúp tiết kiệm hơn **/tháng** mà vẫn cô lập hoàn toàn CSDL khỏi Internet.
+- Tắt **RDS Extended Support** và chọn **Single-AZ db.t4g.micro** giúp giữ chi phí CSDL ở mức ~.020/giờ (~.5/tháng), đồng thời khóa trần Storage Autoscaling ở 40 GiB.
+{{% /notice %}}

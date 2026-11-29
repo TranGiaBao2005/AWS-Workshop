@@ -1,9 +1,9 @@
 ---
 title : "Cost Control with AWS Budgets ($200)"
 date : 2024-01-01
-weight : 7
+weight : 8
 chapter : false
-pre : " <b> 5.7. </b> "
+pre : " <b> 5.8. </b> "
 ---
 
 In this section, we configure an **AWS Budgets** cost budget (`exammaker-200usd-budget`) with a fixed **$200.00/Quarterly** ceiling aggregated by `Unblended costs` and **4 automated email alert thresholds** to keep total project spending strictly under control.
@@ -50,3 +50,22 @@ Attach **4 automated email alerts** so the team receives early warnings before r
 4. **Forecasted cost > `80%`** (`$160.00`) — `Not exceeded`
 
 ![Verify 4 budget alert thresholds in Not exceeded state](/images/5-Workshop/5.7-AWS-Budgets/17.png)
+---
+
+### 3. Verification via AWS CLI
+
+```bash
+# Run the automated verification script for the /Quarter AWS Budget
+./infra/budgets/verify-budgets.sh
+
+# Or inspect the budget directly via AWS CLI
+aws budgets describe-budget \
+  --account-id <YOUR_AWS_ACCOUNT_ID> \
+  --budget-name exammaker-200usd-budget
+```
+
+{{% notice tip %}}
+**FinOps Note — Why Unblended costs Matters:**
+- On accounts funded by AWS Credits, tracking net post-credit costs reports $0 until credits are completely exhausted.
+- Aggregating by **Unblended costs** tracks real gross burn rate immediately, firing early email warnings at **50% ()** actual and **80% ()** forecasted spend.
+{{% /notice %}}

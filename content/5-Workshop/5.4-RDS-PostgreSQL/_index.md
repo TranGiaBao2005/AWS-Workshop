@@ -1,9 +1,9 @@
 ---
 title : "Amazon RDS PostgreSQL 16 Setup"
 date : 2024-01-01
-weight : 3
+weight : 4
 chapter : false
-pre : " <b> 5.3. </b> "
+pre : " <b> 5.4. </b> "
 ---
 
 In this section, we deploy an **Amazon RDS PostgreSQL 16.13-R2** database (`exammaker-dev-pg`) isolated inside **2 Private Subnets** (`aem-private-a` and `aem-private-b`) of `aem-demo-vpc`, using the ARM64 Graviton `db.t4g.micro` instance class, `20 GiB gp3` storage, `aws/rds` encryption ($0), and 3-day automated backups.
@@ -100,3 +100,23 @@ Expand **Additional configuration** and set the security and backup parameters:
 Click **Create database** to launch `exammaker-dev-pg`.
 
 ![Configure exammaker database, aws/rds encryption, and 3-day automated backups](/images/5-Workshop/5.3-RDS-PostgreSQL/7.png)
+---
+
+### 5. Verification via AWS CLI
+
+```bash
+# Run the automated RDS PostgreSQL 16 verification script
+./infra/rds/verify-rds.sh
+
+# Or verify status, private access, and encryption via AWS CLI
+aws rds describe-db-instances \
+  --db-instance-identifier exammaker-dev-pg \
+  --region ap-southeast-1 \
+  --query 'DBInstances[0].{Status:DBInstanceStatus,Class:DBInstanceClass,Public:PubliclyAccessible,Encrypted:StorageEncrypted,MultiAZ:MultiAZ}'
+```
+
+{{% notice tip %}}
+**Cost & Security Pillar Rationale:**
+- Isolating RDS strictly inside **2 Private Subnets** (PubliclyAccessible = false) without a NAT Gateway saves over **/month** while blocking all public Internet access.
+- Disabling **RDS Extended Support** and using **Single-AZ db.t4g.micro** keeps compute costs around ~.020/hour (~.5/month), with Storage Autoscaling capped at 40 GiB.
+{{% /notice %}}

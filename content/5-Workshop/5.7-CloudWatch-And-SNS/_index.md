@@ -1,9 +1,9 @@
 ---
 title : "CloudWatch & SNS Monitoring Setup"
 date : 2024-01-01
-weight : 6
+weight : 7
 chapter : false
-pre : " <b> 5.6. </b> "
+pre : " <b> 5.7. </b> "
 ---
 
 In this section, we build a proactive monitoring and alerting stack at **$0/month** (100% within AWS Free Tier): an SNS Topic (`exammaker-dev-alerts`), a 7-day CloudWatch Log Group (`/exammaker/dev/app`) with 4 Metric Filters, and exactly **10/10 Standard CloudWatch Alarms**.
@@ -76,3 +76,24 @@ All 10 alarms route notifications to the `exammaker-dev-alerts` SNS Topic and re
 10. `exammaker-dev-rds-storage-low`: free storage space `< 2 GB` (`2,147,483,648` bytes)
 
 ![Verify all 10/10 CloudWatch Alarms in OK state](/images/5-Workshop/5.6-CloudWatch-And-SNS/15.png)
+---
+
+### 4. Verification via AWS CLI
+
+```bash
+# Run the automated verification script for SNS, Log Group, 4 Metric Filters & 10 Alarms
+./infra/cloudwatch/verify-cloudwatch.sh
+
+# Or inspect all 10 CloudWatch Alarms directly
+aws cloudwatch describe-alarms \
+  --alarm-name-prefix exammaker-dev- \
+  --region ap-southeast-1 \
+  --query 'MetricAlarms[*].{Name:AlarmName,State:StateValue}' \
+  --output table
+```
+
+{{% notice tip %}}
+**/Month Operational Excellence (Free Tier Optimization):**
+- Enforcing **7-day log retention** on /exammaker/dev/app keeps log storage comfortably below the 5 GB free tier limit.
+- Provisioning exactly **10/10 Standard Alarms** (Period = 300s) maximizes the 10 free AWS CloudWatch Alarms while covering both application health (API 5xx, Worker Heartbeat, Stuck Jobs) and infrastructure metrics (EC2 CPU, EBS I/O, RDS, SQS DLQ).
+{{% /notice %}}

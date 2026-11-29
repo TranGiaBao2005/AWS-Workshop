@@ -1,9 +1,9 @@
 ---
 title : "Amazon SQS & DLQ Setup"
 date : 2024-01-01
-weight : 4
+weight : 5
 chapter : false
-pre : " <b> 5.4. </b> "
+pre : " <b> 5.5. </b> "
 ---
 
 In this section, we set up asynchronous processing with **Amazon SQS** for AI question generation and validation jobs (15–45 seconds per job), consisting of a **Dead-Letter Queue** (`exammaker-dev-ai-jobs-dlq`) and a **Main Queue** (`exammaker-dev-ai-jobs`) configured with a **300-second visibility timeout**, **20-second Long Polling**, and a **Redrive Policy (`maxReceiveCount = 3`)**.
@@ -58,3 +58,20 @@ In this section, we set up asynchronous processing with **Amazon SQS** for AI qu
 Inspect the **Amazon SQS → Queues** overview to confirm both queues (`exammaker-dev-ai-jobs` and `exammaker-dev-ai-jobs-dlq`) are created and clean (`Messages available = 0`, `Messages in flight = 0`):
 
 ![Verify both SQS queues are active and clean](/images/5-Workshop/5.4-SQS-And-DLQ/10.png)
+---
+
+### 4. Verification via AWS CLI
+
+```bash
+# Run the automated SQS & DLQ verification script
+./infra/sqs/verify-sqs.sh
+
+# Or list project queues directly via AWS CLI
+aws sqs list-queues --queue-name-prefix exammaker-dev --region ap-southeast-1
+```
+
+{{% notice tip %}}
+**Reliability & Cost Pillar Rationale:**
+- **Visibility timeout = 300s** safely exceeds Amazon Bedrock job duration (15–45s), preventing duplicate concurrent execution of the same AI job.
+- **Long Polling (ReceiveMessageWaitTimeSeconds = 20)** cuts empty polling requests by ~99%, keeping SQS well inside the **1 million free requests/month** tier.
+{{% /notice %}}

@@ -1,9 +1,9 @@
 ---
 title : "Thiết lập Giám sát CloudWatch & SNS"
 date : 2024-01-01
-weight : 6
+weight : 7
 chapter : false
-pre : " <b> 5.6. </b> "
+pre : " <b> 5.7. </b> "
 ---
 
 Trong phần này, chúng ta thiết lập hệ thống giám sát và cảnh báo chủ động với chi phí **$0/tháng** (nằm trọn trong hạn mức AWS Free Tier): gồm SNS Topic `exammaker-dev-alerts`, CloudWatch Log Group `/exammaker/dev/app` lưu 7 ngày kèm 4 Metric Filters, và đúng **10/10 Standard CloudWatch Alarms**.
@@ -75,3 +75,24 @@ Tất cả 10 cảnh báo gửi thông báo trực tiếp về SNS Topic `examma
 10. `exammaker-dev-rds-storage-low`: dung lượng trống `< 2 GB` (`2,147,483,648` bytes)
 
 ![Xác nhận 10/10 CloudWatch Alarms ở trạng thái OK](/images/5-Workshop/5.6-CloudWatch-And-SNS/15.png)
+---
+
+### 4. Kiểm chứng bằng AWS CLI
+
+```bash
+# Chạy script nghiệm thu tự động cho SNS, Log Group, 4 Metric Filters & 10 Alarms
+./infra/cloudwatch/verify-cloudwatch.sh
+
+# Hoặc kiểm tra trạng thái 10 CloudWatch Alarms
+aws cloudwatch describe-alarms \
+  --alarm-name-prefix exammaker-dev- \
+  --region ap-southeast-1 \
+  --query 'MetricAlarms[*].{Name:AlarmName,State:StateValue}' \
+  --output table
+```
+
+{{% notice tip %}}
+**Vận hành Xuất sắc với /tháng (Operational Excellence & Free Tier):**
+- Đặt **Retention = 7 ngày** cho Log Group /exammaker/dev/app giúp tránh tích lũy vượt hạn mức 5 GB miễn phí.
+- Thiết kế vừa khít **10/10 Standard Alarms** (Period = 300s) tận dụng tối đa 10 alarms miễn phí của AWS Free Tier mà vẫn giám sát đủ cả tầng ứng dụng (API 5xx, Worker Heartbeat, Stuck Jobs) lẫn hạ tầng (EC2 CPU, EBS I/O, RDS, SQS DLQ).
+{{% /notice %}}

@@ -1,9 +1,9 @@
 ---
 title : "Quản trị Cấu hình SSM Parameter Store"
 date : 2024-01-01
-weight : 5
+weight : 6
 chapter : false
-pre : " <b> 5.5. </b> "
+pre : " <b> 5.6. </b> "
 ---
 
 Trong phần này, chúng ta quản trị tập trung toàn bộ **33 tham số cấu hình và thông tin bí mật** trên **AWS Systems Manager Parameter Store** ở phân tầng **Standard ($0/tháng)** — không hardcode secret trong mã nguồn và không lưu file `.env` nhạy cảm trên máy chủ EC2.
@@ -50,3 +50,24 @@ Các thông số kiểm soát chi phí AI quan trọng trong SSM:
   - `PermitLimit = 5` requests / `Window = 00:01:00` (1 phút)
 
 ![Xác nhận tổng cộng 33 tham số trên SSM Parameter Store](/images/5-Workshop/5.5-SSM-Parameter-Store/12.png)
+---
+
+### 3. Kiểm chứng bằng AWS CLI
+
+```bash
+# Chạy script nghiệm thu tự động kiểm tra đủ 33 tham số
+./infra/ssm/verify-ssm.sh
+
+# Hoặc đếm số tham số dưới nhánh ứng dụng /exammaker/dev/
+aws ssm get-parameters-by-path \
+  --path "/exammaker/dev" \
+  --recursive \
+  --region ap-southeast-1 \
+  --query 'length(Parameters)'
+```
+
+{{% notice tip %}}
+**Bảo mật Quyền tối thiểu (Least Privilege):**
+- Tách riêng 2 mật khẩu quản trị DB sang nhánh /exammaker-ops/dev/* giúp em-exammaker-ec2-role chỉ được phép đọc /exammaker/dev/*, hoàn toàn không lộ mật khẩu admin ngay cả khi ứng dụng gặp sự cố.
+- Lưu toàn bộ tham số ở phân tầng **Standard** và dùng KMS key mặc định lias/aws/ssm giữ chi phí quản trị cấu hình ở mức **/tháng**.
+{{% /notice %}}
