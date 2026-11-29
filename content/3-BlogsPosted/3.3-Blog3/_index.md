@@ -6,11 +6,6 @@ chapter: false
 pre: " <b> 3.3. </b> "
 ---
 
-{{% notice info %}}
-* **Community Post Proof:** [Facebook AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)
-* **References:** [AI Exam Maker Repository](https://github.com/flwndyy/new-ai-exam-maker.git) · [Amazon SQS Standard Queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html) · [AWS Budgets Alerts](https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html)
-{{% /notice %}}
-
 # Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS
 
 ## 1. Background & The Exam Preparation Challenge
@@ -92,3 +87,12 @@ An administrator publishes an approved version. **Publication marks an approved 
 4. **Infrastructure choices should expose their trade-offs.** A compact demonstration deployment lowers cost and simplifies operations while clearly documenting availability and data-residency boundaries.
 
 Future extensions include document-grounded generation, automatic exam assembly from blueprints, multiple exam variants, and DOCX export.
+
+---
+
+### References & Community Post
+
+- **Community Post Proof:** [Facebook AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)
+- **Project Repository:** [AI Exam Bank project repository](https://github.com/flwndyy/new-ai-exam-maker.git)
+- **AWS Docs:** [Amazon SQS standard queue delivery](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html)
+- **AWS Docs:** [AWS Budgets alerts and actions](https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html)

@@ -19,9 +19,10 @@ This section indexes in-depth technical blogs and cloud architectural analyses p
 
 ---
 
-### [3.2. Blog 2 (Upcoming)](3.2-Blog2/)
+### [3.2. When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2](3.2-Blog2/)
 
-_(Reserved placeholder directory for the next technical article during the internship)_
+- **Team Authors:** AI Exam Maker Engineering Team (First Cloud AI Journey).
+- **Summary:** Practical guide to a controlled static frontend fallback pipeline (`GitHub Actions → Amazon S3 → AWS Systems Manager → Amazon EC2 → Nginx`) when CloudFront is unavailable, leveraging keyless GitHub OIDC, SHA-256 checksum verification, and atomic `current` symlink rollback.
 
 ---
 

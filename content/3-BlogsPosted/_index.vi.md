@@ -19,9 +19,10 @@ Khu vực tổng hợp các bài viết phân tích, chia sẻ kiến thức chu
 
 ---
 
-### [3.2. Blog 2 (Đang cập nhật)](3.2-Blog2/)
+### [3.2. Khi chưa có CloudFront: Phương án Triển khai Dự phòng với S3, Systems Manager và EC2](3.2-Blog2/)
 
-_(Thư mục dự phòng dành cho bài viết tiếp theo trong kỳ thực tập)_
+- **Tác giả nhóm:** Đội ngũ phát triển AI Exam Maker (First Cloud AI Journey).
+- **Tóm tắt nội dung:** Phân tích kiến trúc triển khai static frontend dự phòng khi chưa thể sử dụng CloudFront theo luồng `GitHub Actions → Amazon S3 → AWS Systems Manager → Amazon EC2 → Nginx`, sử dụng GitHub OIDC không Access Key dài hạn, kiểm tra SHA-256 checksum và chuyển đổi/rollback an toàn bằng symlink `current`.
 
 ---
 
