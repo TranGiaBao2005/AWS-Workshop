@@ -1,12 +1,11 @@
 ---
-title: "Giới thiệu AWS Continuum for Code Vulnerabilities"
+title: "Blog 1: Giới thiệu AWS Continuum for Code Vulnerabilities"
+menuTitle: "Giới thiệu AWS Continuum for Code Vulnerabilities"
 date: 2026-10-22
 weight: 1
 chapter: false
 pre: " <b> 3.1. </b> "
 ---
-
-# Blog 1: Giới thiệu AWS Continuum for Code Vulnerabilities
 
 ### 1. Bối cảnh và thách thức trong quy trình DevSecOps
 

@@ -1,12 +1,11 @@
 ---
-title: "Introducing AI Exam Maker"
+title: "Blog 3: Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS"
+menuTitle: "Introducing AI Exam Maker"
 date: 2026-11-28
 weight: 3
 chapter: false
 pre: " <b> 3.3. </b> "
 ---
-
-# Blog 3: Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS
 
 ## 1. Background & The Exam Preparation Challenge
 

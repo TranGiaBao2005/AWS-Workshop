@@ -1,12 +1,11 @@
 ---
-title: "CloudFront Fallback with S3, SSM & EC2"
+title: "Blog 2: When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2"
+menuTitle: "CloudFront Fallback with S3, SSM & EC2"
 date: 2026-11-26
 weight: 2
 chapter: false
 pre: " <b> 3.2. </b> "
 ---
-
-# Blog 2: When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2
 
 CloudFront is often used to deliver static frontends quickly and reliably. In a new environment, however, a distribution may be delayed by access permissions, DNS and HTTPS setup, account limits, or the need to test an application quickly. An alternative deployment path is:
 
