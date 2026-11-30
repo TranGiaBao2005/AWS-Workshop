@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 3.2. </b> "
 ---
 
-# Khi chưa có CloudFront: Phương án Triển khai Dự phòng với S3, Systems Manager và EC2
+# Blog 2: Khi chưa có CloudFront: Phương án Triển khai Dự phòng với S3, Systems Manager và EC2
 
 Amazon CloudFront thường là lựa chọn tiêu chuẩn để phân phối static frontend nhanh và ổn định. Tuy nhiên trong môi trường mới, việc khởi tạo distribution có thể bị trì hoãn do giới hạn quyền, cấu hình DNS/HTTPS, hạn mức tài khoản hoặc nhu cầu kiểm thử nhanh. Một luồng triển khai thay thế hiệu quả là:
 

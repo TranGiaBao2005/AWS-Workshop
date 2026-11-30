@@ -6,6 +6,8 @@ chapter: false
 pre: " <b> 3.1. </b> "
 ---
 
+# Blog 1: Introducing AWS Continuum for Code Vulnerabilities
+
 ### 1. Background & The DevSecOps Triage Bottleneck
 
 In modern cloud-native development, AI-assisted coding tools have dramatically accelerated development velocity. However, this velocity also causes the volume of reported security vulnerabilities to scale exponentially.

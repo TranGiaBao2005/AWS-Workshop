@@ -10,7 +10,7 @@ This section indexes in-depth technical blogs and cloud architectural analyses p
 
 ---
 
-### [3.1. Introducing AWS Continuum for Code Vulnerabilities](3.1-Blog1/)
+### [3.1. Blog 1: Introducing AWS Continuum for Code Vulnerabilities](3.1-Blog1/)
 
 - **Original Publication Source:** [AWS News Blog (October 22, 2026)](https://aws.amazon.com/blogs/aws/aws-continuum-for-code-vulnerabilities-is-now-generally-available/)
 - **Author:** Esra Kayabali (Principal Solutions Architect at AWS)
@@ -19,14 +19,14 @@ This section indexes in-depth technical blogs and cloud architectural analyses p
 
 ---
 
-### [3.2. When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2](3.2-Blog2/)
+### [3.2. Blog 2: When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2](3.2-Blog2/)
 
 - **Team Authors:** AI Exam Maker Engineering Team (First Cloud AI Journey).
 - **Summary:** Practical guide to a controlled static frontend fallback pipeline (`GitHub Actions → Amazon S3 → AWS Systems Manager → Amazon EC2 → Nginx`) when CloudFront is unavailable, leveraging keyless GitHub OIDC, SHA-256 checksum verification, and atomic `current` symlink rollback.
 
 ---
 
-### [3.3. Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS](3.3-Blog3/)
+### [3.3. Blog 3: Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS](3.3-Blog3/)
 
 - **Team Authors:** AI Exam Maker Engineering Team (First Cloud AI Journey).
 - **Community Post Proof:** [View published post on AWS Study Group Facebook](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)

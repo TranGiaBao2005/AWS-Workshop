@@ -10,7 +10,7 @@ Khu vực tổng hợp các bài viết phân tích, chia sẻ kiến thức chu
 
 ---
 
-### [3.1. Giới thiệu AWS Continuum for Code Vulnerabilities](3.1-Blog1/)
+### [3.1. Blog 1: Giới thiệu AWS Continuum for Code Vulnerabilities](3.1-Blog1/)
 
 - **Nguồn bài viết gốc:** [AWS News Blog (22/10/2026)](https://aws.amazon.com/blogs/aws/aws-continuum-for-code-vulnerabilities-is-now-generally-available/)
 - **Tác giả:** Esra Kayabali (Principal Solutions Architect tại AWS)
@@ -19,14 +19,14 @@ Khu vực tổng hợp các bài viết phân tích, chia sẻ kiến thức chu
 
 ---
 
-### [3.2. Khi chưa có CloudFront: Phương án Triển khai Dự phòng với S3, Systems Manager và EC2](3.2-Blog2/)
+### [3.2. Blog 2: Khi chưa có CloudFront: Phương án Triển khai Dự phòng với S3, Systems Manager và EC2](3.2-Blog2/)
 
 - **Tác giả nhóm:** Đội ngũ phát triển AI Exam Maker (First Cloud AI Journey).
 - **Tóm tắt nội dung:** Phân tích kiến trúc triển khai static frontend dự phòng khi chưa thể sử dụng CloudFront theo luồng `GitHub Actions → Amazon S3 → AWS Systems Manager → Amazon EC2 → Nginx`, sử dụng GitHub OIDC không Access Key dài hạn, kiểm tra SHA-256 checksum và chuyển đổi/rollback an toàn bằng symlink `current`.
 
 ---
 
-### [3.3. Giới thiệu AI Exam Maker: Sinh Câu hỏi bằng AI và Quản lý Đề thi trên AWS](3.3-Blog3/)
+### [3.3. Blog 3: Giới thiệu AI Exam Maker: Sinh Câu hỏi bằng AI và Quản lý Đề thi trên AWS](3.3-Blog3/)
 
 - **Tác giả nhóm:** Đội ngũ phát triển AI Exam Maker (First Cloud AI Journey).
 - **Minh chứng bài đăng cộng đồng:** [Xem bài viết trên nhóm Facebook AWS Study Group](https://www.facebook.com/groups/awsstudygroupfcj/permalink/2351215095643449/)

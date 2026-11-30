@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 3.2. </b> "
 ---
 
-# When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2
+# Blog 2: When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2
 
 CloudFront is often used to deliver static frontends quickly and reliably. In a new environment, however, a distribution may be delayed by access permissions, DNS and HTTPS setup, account limits, or the need to test an application quickly. An alternative deployment path is:
 

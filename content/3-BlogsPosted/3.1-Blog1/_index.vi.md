@@ -6,6 +6,8 @@ chapter: false
 pre: " <b> 3.1. </b> "
 ---
 
+# Blog 1: Giới thiệu AWS Continuum for Code Vulnerabilities
+
 ### 1. Bối cảnh và thách thức trong quy trình DevSecOps
 
 Trong kỷ nguyên phát triển phần mềm hiện đại và sự phổ biến của các công cụ sinh mã nguồn bằng AI, tốc độ viết code của các kỹ sư tăng lên nhanh chóng kéo theo số lượng lỗ hổng bảo mật cũng bùng nổ theo cấp số nhân.

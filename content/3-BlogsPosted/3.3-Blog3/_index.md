@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 3.3. </b> "
 ---
 
-# Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS
+# Blog 3: Introducing AI Exam Maker: AI-Assisted Question Generation and Exam Management on AWS
 
 ## 1. Background & The Exam Preparation Challenge
 
