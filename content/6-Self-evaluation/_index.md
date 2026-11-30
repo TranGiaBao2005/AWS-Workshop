@@ -11,22 +11,18 @@ I completed an intensive **11-week hands-on AWS curriculum** (spanning VPC netwo
 
 In terms of work ethic, I consistently completed weekly tasks on schedule, complied with account security guidelines, and actively engaged with Mentors and fellow interns to improve learning efficiency.
 
-To objectively reflect on my internship period, I evaluate my performance across the following criteria:
+To objectively reflect on my internship period, I evaluate my performance based on the **8 official FCAJ criteria** with specific commentary:
 
-| No. | Criteria                            | Description                                                                                      | Good | Fair | Average |
-| --- | ----------------------------------- | ------------------------------------------------------------------------------------------------ | ---- | ---- | ------- |
-| 1   | **Professional knowledge & skills** | Understanding of the field, applying knowledge in practice, proficiency with tools, work quality | ✅    | ☐    | ☐       |
-| 2   | **Ability to learn**                | Absorbing new concepts; complex multi-service architectures initially took extra time to grasp deeply | ☐    | ✅    | ☐       |
-| 3   | **Proactiveness**                   | Taking initiative, building test labs independently, and investigating logs before asking for help | ✅    | ☐    | ☐       |
-| 4   | **Sense of responsibility**         | Completing weekly worklogs and deliverables on time while ensuring verifiable quality            | ✅    | ☐    | ☐       |
-| 5   | **Discipline**                      | Adhering to schedules, program guidelines, and post-lab resource cleanup workflows               | ✅    | ☐    | ☐       |
-| 6   | **Progressive mindset**             | Willingness to receive Mentor feedback and continuously refine technical documentation           | ✅    | ☐    | ☐       |
-| 7   | **Communication**                   | Presenting ideas and authoring bilingual technical reports clearly and concisely                 | ✅    | ☐    | ☐       |
-| 8   | **Teamwork**                        | Collaborating effectively with fellow interns during architecture discussions and events         | ✅    | ☐    | ☐       |
-| 9   | **Professional conduct**            | Respecting Mentors, guest speakers, peers, and the professional environment                      | ✅    | ☐    | ☐       |
-| 10  | **Problem-solving skills**          | Isolating root causes across service layers and proposing practical technical fixes              | ✅    | ☐    | ☐       |
-| 11  | **Contribution to project/team**    | Delivering reproducible lab reports, sharing technical blogs, and contributing to the FCAJ group | ✅    | ☐    | ☐       |
-| 12  | **Overall**                         | General evaluation of the entire learning and hands-on internship journey                        | ✅    | ☐    | ☐       |
+| No. | Evaluation Criteria (FCAJ Criteria) | Specific Commentary | Good | Fair | Average |
+| :-: | :--- | :--- | :-: | :-: | :-: |
+| 1 | **Technical knowledge** | Mastered core AWS cloud infrastructure (VPC, EC2, RDS, S3, IAM, SQS), Well-Architected design principles, AI services (Amazon Bedrock), and successfully deployed the end-to-end AI Exam Maker system. | ✅ | ☐ | ☐ |
+| 2 | **Self-learning & research** | Proactively read official AWS Documentation, researched new services (AWS Continuum for code vulnerabilities), and analyzed AgentCore memory architectures. Complex multi-VPC hybrid routing initially required additional study time. | ☐ | ✅ | ☐ |
+| 3 | **Proactiveness** | Independently constructed test labs, investigated CloudWatch Logs to isolate root causes before requesting help, and proposed fallback CI/CD mechanisms using SSM and S3. | ✅ | ☐ | ☐ |
+| 4 | **Discipline & compliance** | Maintained daily bilingual worklogs, strictly adhered to resource teardown procedures (preventing surprise charges beyond the $200 budget), and attended all on-site sessions. | ✅ | ☐ | ☐ |
+| 5 | **Communication skills** | Reported technical progress clearly, authored comprehensive bilingual (EN/VI) technical documentation, and actively engaged with Mentors and guest speakers during live tech talks. | ✅ | ☐ | ☐ |
+| 6 | **Teamwork** | Collaborated seamlessly with teammates on the AI Exam Maker project, maintained clear Dev-Ops separation of concerns, and assisted peers in testing and observability measurement. | ✅ | ☐ | ☐ |
+| 7 | **Problem-solving** | Applied systematic layered troubleshooting (Network ➔ Compute ➔ Security ➔ Application), successfully resolving SSL/Nginx configuration issues, SQS DLQ redrive, rate limiting, and IAM Least Privilege boundaries. | ✅ | ☐ | ☐ |
+| 8 | **Contribution to Workshop** | Directly designed the AWS-standard architecture diagram, authored automated infrastructure verification scripts, and completed the 14-section workshop guide from initial setup to cleanup and cost governance. | ✅ | ☐ | ☐ |
 
 ### Needs Improvement
 

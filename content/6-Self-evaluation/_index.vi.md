@@ -11,22 +11,18 @@ Tôi đã hoàn thành lộ trình **11 tuần thực hành chuyên sâu trên A
 
 Về tác phong, tôi luôn cố gắng hoàn thành đầy đủ nhiệm vụ theo tiến độ hằng tuần, tuân thủ quy định bảo mật tài khoản và tích cực trao đổi với Mentor cùng các thành viên trong cộng đồng để nâng cao hiệu quả học tập.
 
-Để phản ánh một cách khách quan quá trình thực tập, tôi xin tự đánh giá bản thân dựa trên các tiêu chí dưới đây:
+Để phản ánh một cách khách quan quá trình thực tập, tôi xin tự đánh giá bản thân dựa trên **8 tiêu chí chuẩn của chương trình FCAJ** với nhận xét cụ thể:
 
-| STT | Tiêu chí                            | Mô tả                                                                                            | Tốt | Khá | Trung bình |
-| --- | ----------------------------------- | ------------------------------------------------------------------------------------------------ | --- | --- | ---------- |
-| 1   | **Kiến thức và kỹ năng chuyên môn** | Hiểu biết về ngành, áp dụng kiến thức vào thực tế, kỹ năng sử dụng công cụ, chất lượng công việc | ✅   | ☐   | ☐          |
-| 2   | **Khả năng học hỏi**                | Tiếp thu kiến thức mới; một số kiến trúc phức tạp ban đầu cần thêm thời gian đọc tài liệu để hiểu sâu | ☐   | ✅   | ☐          |
-| 3   | **Chủ động**                        | Tự tìm hiểu, chủ động dựng lab kiểm thử và tìm nguyên nhân lỗi trước khi nhờ hỗ trợ              | ✅   | ☐   | ☐          |
-| 4   | **Tinh thần trách nhiệm**           | Hoàn thành công việc và báo cáo Worklog đúng hạn, đảm bảo chất lượng minh chứng thực hành        | ✅   | ☐   | ☐          |
-| 5   | **Kỷ luật**                         | Tuân thủ lịch trình học tập, nội quy chương trình và quy trình dọn dẹp tài nguyên sau bài lab    | ✅   | ☐   | ☐          |
-| 6   | **Tính cầu tiến**                   | Sẵn sàng nhận góp ý từ Mentor và chủ động chỉnh sửa, hoàn thiện chất lượng báo cáo               | ✅   | ☐   | ☐          |
-| 7   | **Giao tiếp**                       | Trình bày ý tưởng và báo cáo công việc song ngữ rõ ràng, mạch lạc                                | ✅   | ☐   | ☐          |
-| 8   | **Hợp tác nhóm**                    | Phối hợp hiệu quả với các bạn thực tập sinh khi trao đổi kiến trúc và tham gia sự kiện           | ✅   | ☐   | ☐          |
-| 9   | **Ứng xử chuyên nghiệp**            | Tôn trọng Mentor, diễn giả, đồng nghiệp và môi trường làm việc                                   | ✅   | ☐   | ☐          |
-| 10  | **Tư duy giải quyết vấn đề**        | Khoanh vùng nguyên nhân lỗi theo từng tầng dịch vụ và đề xuất hướng xử lý phù hợp                | ✅   | ☐   | ☐          |
-| 11  | **Đóng góp vào dự án/tổ chức**      | Hoàn thành tốt bài thực hành, chia sẻ bài viết kỹ thuật và đóng góp tích cực vào cộng đồng FCAJ  | ✅   | ☐   | ☐          |
-| 12  | **Tổng thể**                        | Đánh giá chung về toàn bộ quá trình học tập và rèn luyện trong kỳ thực tập                       | ✅   | ☐   | ☐          |
+| STT | Tiêu chí đánh giá (FCAJ Criteria) | Nhận xét cụ thể (Specific Commentary) | Tốt | Khá | Trung bình |
+| :-: | :--- | :--- | :-: | :-: | :-: |
+| 1 | **Kiến thức chuyên môn** *(Technical knowledge)* | Nắm vững hạ tầng đám mây cốt lõi AWS (VPC, EC2, RDS, S3, IAM, SQS), nguyên lý Well-Architected, dịch vụ AI (Amazon Bedrock) và hoàn thiện triển khai hệ thống AI Exam Maker. | ✅ | ☐ | ☐ |
+| 2 | **Khả năng tự học & nghiên cứu** *(Self-learning & research)* | Chủ động tra cứu AWS Documentation, nghiên cứu dịch vụ mới AWS Continuum for code vulnerabilities và phân tích sâu kiến trúc AgentCore. Một số kiến trúc mạng lai phức tạp ban đầu cần thêm thời gian để nghiên cứu sâu. | ☐ | ✅ | ☐ |
+| 3 | **Tính chủ động trong công việc** *(Proactiveness)* | Tự giác dựng lab thực hành, chủ động tra cứu CloudWatch Logs xử lý lỗi trước khi nhờ hỗ trợ, chủ động đề xuất giải pháp triển khai CI/CD dự phòng với SSM và S3. | ✅ | ☐ | ☐ |
+| 4 | **Kỷ luật & tuân thủ quy định** *(Discipline & compliance)* | Duy trì thói quen viết Worklog hằng ngày, tuân thủ nghiêm ngặt quy trình dọn dẹp tài nguyên (không phát sinh chi phí ngoài ý muốn), tham gia đầy đủ các buổi sinh hoạt tại văn phòng AWS. | ✅ | ☐ | ☐ |
+| 5 | **Kỹ năng giao tiếp** *(Communication skills)* | Báo cáo tiến độ công việc rõ ràng, biên soạn tài liệu kỹ thuật song ngữ (Việt – Anh) chuẩn mực, tích cực trao đổi chuyên môn với Mentor và diễn giả trong các buổi tọa đàm. | ✅ | ☐ | ☐ |
+| 6 | **Làm việc nhóm** *(Teamwork)* | Phối hợp nhịp nhàng với các thành viên trong nhóm dự án AI Exam Maker, phân định ranh giới rõ ràng giữa ứng dụng và hạ tầng, hỗ trợ đồng đội kiểm thử và đo lường hệ thống. | ✅ | ☐ | ☐ |
+| 7 | **Năng lực giải quyết vấn đề** *(Problem-solving)* | Tiếp cận bài toán bài bản theo từng tầng dịch vụ (Network ➔ Compute ➔ Security ➔ App), xử lý thành công các lỗi cấu hình SSL/Nginx, SQS DLQ redrive, rate-limiting và phân quyền IAM Least Privilege. | ✅ | ☐ | ☐ |
+| 8 | **Đóng góp cho Workshop** *(Contribution to Workshop)* | Trực tiếp tham gia thiết kế sơ đồ kiến trúc chuẩn AWS, xây dựng kịch bản kiểm thử tự động, hoàn thiện tài liệu hướng dẫn 14 mục chi tiết từ bước khởi tạo đến dọn dẹp tài nguyên và kiểm toán ngân sách $200. | ✅ | ☐ | ☐ |
 
 ### Cần cải thiện
 
