@@ -1,5 +1,5 @@
 ---
-title: "Blog 2: Phương án dự phòng CloudFront với S3, SSM & EC2"
+title: "Phương án dự phòng CloudFront với S3, SSM & EC2"
 date: 2026-11-26
 weight: 2
 chapter: false

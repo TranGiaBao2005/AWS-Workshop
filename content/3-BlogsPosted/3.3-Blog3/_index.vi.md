@@ -1,5 +1,5 @@
 ---
-title: "Blog 3: Giới thiệu AI Exam Maker"
+title: "Giới thiệu AI Exam Maker"
 date: 2026-11-28
 weight: 3
 chapter: false
