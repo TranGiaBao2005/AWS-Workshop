@@ -1,9 +1,10 @@
 ---
 title : "Thiết lập IAM Roles, GitHub OIDC & S3 Artifact Buckets"
-date : 2024-01-01
 weight : 4
 chapter : false
 pre : " <b> 5.4. </b> "
+aliases:
+  - "/vi/5-workshop/5.4-section/"
 ---
 
 Trong phần này, chúng ta thiết lập nền tảng định danh bảo mật và kho lưu trữ gói cài đặt (Artifact Storage) trước khi khởi tạo máy chủ và ứng dụng: gồm **GitHub OIDC Identity Provider** (`token.actions.githubusercontent.com`), **3 IAM Roles** (`aem-*`) theo chuẩn **Least Privilege** (không dùng Access Key dài hạn trên máy chủ EC2 và pipeline CI/CD, không mở SSH port 22), **2 S3 Buckets riêng tư** (`aem-dev-backend-artifacts-<unique-suffix>` & `aem-dev-frontend-artifacts-<unique-suffix>`), đồng thời kiểm chứng quyền gọi 2 inference profiles của **Amazon Bedrock**.
@@ -26,7 +27,7 @@ Máy chủ **EC2 (`5.9`)** cần gắn Instance Profile **`aem-exammaker-ec2-rol
    * *Audience:* `sts.amazonaws.com`
 3. Bấm **Add provider** và xác nhận provider `token.actions.githubusercontent.com` đã xuất hiện trong danh sách:
 
-![Xác nhận GitHub OIDC Identity Provider trên AWS IAM](/images/5.14_1-oidc-provider.png)
+![Xác nhận GitHub OIDC Identity Provider trên AWS IAM]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/01-verify-github-oidc-identity-provider-in-aws-iam.png" >}})
 
 *Hình 5.4-1. IAM Identity Providers hiển thị `token.actions.githubusercontent.com`.*
 
@@ -38,10 +39,10 @@ Mở **AWS IAM → Roles** và lọc theo tiền tố `aem-` để khởi tạo 
 
 1. **`aem-exammaker-ec2-role`** *(Trusted entity: `AWS Service: ec2.amazonaws.com`)*:
    - Gắn AWS managed policy **`AmazonSSMManagedInstanceCore`** để vận hành máy chủ qua **SSM Session Manager & Run Command** mà không cần mở cổng 22 SSH.
-   - Gắn inline policy theo đúng mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/exammaker-ec2-policy.example.json):
+   - Gắn inline policy theo đúng mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/exammaker-ec2-policy.example.json):
      - **SQS (`SqsJobQueue`):** chỉ cho phép `sqs:SendMessage`, `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility`, `sqs:GetQueueAttributes` trên ARN hàng đợi chính `exammaker-dev-ai-jobs` (không cấp quyền xóa/purge queue và không cấp quyền đọc DLQ).
-     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** chỉ cấp `bedrock:InvokeModel` trên đúng **2 ARN inference profile đã duyệt** (`Claude Haiku 4.5` cho dev và `Claude Sonnet 4.6` cho demo), đồng thời statement cho phép gọi foundation model bắt buộc gắn điều kiện **`ArnEquals` trên `bedrock:InferenceProfileArn`** để chặn tuyệt đối việc gọi trực tiếp hoặc gọi sang các model Claude đắt tiền khác ngoài 2 profile đã chốt (`docs/context.md` §14).
-     - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** cấp các quyền `cognito-idp:Admin*` và `ListUsers`/`ListGroups` giới hạn chặt vào đúng ARN của User Pool `exammaker-dev-users`.
+     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** chỉ cấp `bedrock:InvokeModel` trên đúng **2 ARN inference profile đã duyệt** (`Claude Haiku 4.5` cho dev và `Claude Sonnet 4.6` cho demo), đồng thời statement cho phép gọi foundation model bắt buộc gắn điều kiện **`ArnEquals` trên `bedrock:InferenceProfileArn`** để chặn tuyệt đối việc gọi trực tiếp hoặc gọi sang các model Claude đắt tiền khác ngoài 2 profile đã chốt (đặc tả dự án mục 14).
+     - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** liệt kê rõ các thao tác quản trị user/group cần thiết cùng `ListGroups` và `ListUsers`, giới hạn theo ARN user pool. Không cấp wildcard `cognito-idp:Admin*`.
      - **SSM Parameter Store (`ReadConfiguredParameters`):** chỉ đọc (`ssm:GetParameter`, `ssm:GetParameters`, `ssm:GetParametersByPath`) dưới nhánh ứng dụng `/exammaker/dev` và `/exammaker/dev/*` (tuyệt đối không cấp quyền trên nhánh `/exammaker-ops/dev/*`).
      - **CloudWatch Logs & Metrics (`WriteApplicationLogs` & `PublishApplicationMetrics`):** cấp quyền `logs:CreateLogStream`, `logs:DescribeLogStreams`, `logs:PutLogEvents` trên Log Group `/exammaker/dev/app` và `cloudwatch:PutMetricData` gắn điều kiện `StringEquals` khóa chặt `cloudwatch:namespace == "ExamMaker/Dev"`.
      - **S3 Artifact Read (`ReadBackendReleaseArtifacts`):** chỉ đọc (`s3:GetObject`) trên gói release để tải về giải nén khi deploy.
@@ -64,7 +65,7 @@ gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefi
 # Ví dụ kết quả: repo:<owner>@<owner_id>/<repo>@<repo_id>
 ```
 
-Dưới đây là mẫu Trust Policy chuẩn ([`infra/iam/github-actions-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-oidc-trust-policy.example.json) và [`github-actions-backend-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-backend-oidc-trust-policy.example.json)) sử dụng **`StringEquals`** cho cả 4 claims (`aud`, `sub`, `workflow`, `ref`). Với `aem-github-backend-deploy-role`, chỉ cần đổi giá trị `"token.actions.githubusercontent.com:workflow"` thành `"Deploy backend"`:
+Dưới đây là mẫu Trust Policy chuẩn ([`infra/iam/github-actions-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/github-actions-oidc-trust-policy.example.json) và [`github-actions-backend-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/github-actions-backend-oidc-trust-policy.example.json)) sử dụng **`StringEquals`** cho cả 4 claims (`aud`, `sub`, `workflow`, `ref`). Với `aem-github-backend-deploy-role`, chỉ cần đổi giá trị `"token.actions.githubusercontent.com:workflow"` thành `"Deploy backend"`:
 
 ```json
 {
@@ -92,7 +93,7 @@ Dưới đây là mẫu Trust Policy chuẩn ([`infra/iam/github-actions-oidc-tr
 
 #### B. Mẫu Inline Permissions Policy cho `aem-exammaker-ec2-role` (Khóa chặt `bedrock:InferenceProfileArn`)
 
-Mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/exammaker-ec2-policy.example.json) tách riêng quyền gọi inference profile và quyền gọi foundation model đích kèm điều kiện `ArnEquals` trên `bedrock:InferenceProfileArn`:
+Mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/exammaker-ec2-policy.example.json) tách riêng quyền gọi inference profile và quyền gọi foundation model đích kèm điều kiện `ArnEquals` trên `bedrock:InferenceProfileArn`:
 
 ```json
 {
@@ -203,6 +204,12 @@ Mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy
       "Effect": "Allow",
       "Action": "s3:GetObject",
       "Resource": "${BACKEND_ARTIFACTS_OBJECT_ARN}"
+    },
+    {
+      "Sid": "ReadFrontendReleaseArtifacts",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "${FRONTEND_ARTIFACTS_BUCKET_ARN}/frontend/releases/*"
     }
   ]
 }
@@ -210,7 +217,7 @@ Mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy
 
 #### C. Mẫu Inline Permissions Policy cho GitHub OIDC Deploy Roles
 
-Policy của `aem-github-backend-deploy-role` ([`infra/iam/github-actions-backend-deploy-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-backend-deploy-policy.example.json)) giới hạn quyền S3 vào đúng tiền tố `backend/releases/*` và chỉ cho phép gửi lệnh SSM tới máy chủ EC2 có tag `Name=aem-exammaker-ec2`:
+Policy của `aem-github-backend-deploy-role` ([`infra/iam/github-actions-backend-deploy-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/github-actions-backend-deploy-policy.example.json)) giới hạn quyền S3 vào đúng tiền tố `backend/releases/*` và chỉ cho phép gửi lệnh SSM tới máy chủ EC2 có tag `Name=aem-exammaker-ec2`:
 
 ```json
 {
@@ -287,11 +294,44 @@ Policy của `aem-github-backend-deploy-role` ([`infra/iam/github-actions-backen
 }
 ```
 
-![Kiểm tra danh sách 3 IAM Roles aem-* trên AWS IAM](/images/5.14_2-iam-roles.png)
+#### D. Policy riêng cho role deploy frontend
+
+Gắn policy sau cho `aem-github-frontend-deploy-role`. Thay `${FRONTEND_ARTIFACTS_BUCKET_ARN}`, `${AWS_REGION}` và `${EC2_INSTANCE_ARN}` bằng tài nguyên thực tế. Role này chỉ upload vào `frontend/releases/*`, gửi lệnh tới đúng EC2 với document được nêu và đọc kết quả command. EC2 tải release bằng instance role có `s3:GetObject`; hai role có nhiệm vụ khác nhau.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageFrontendObjects",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "${FRONTEND_ARTIFACTS_BUCKET_ARN}/frontend/releases/*"
+    },
+    {
+      "Sid": "SendFrontendDeployCommand",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ssm:${AWS_REGION}::document/AWS-RunShellScript",
+        "${EC2_INSTANCE_ARN}"
+      ]
+    },
+    {
+      "Sid": "ReadFrontendDeployCommandResult",
+      "Effect": "Allow",
+      "Action": "ssm:GetCommandInvocation",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+![Kiểm tra danh sách 3 IAM Roles aem-* trên AWS IAM]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/02-verify-all-3-aem-iam-roles-in-aws-iam.png" >}})
 
 *Hình 5.4-2. Danh sách 3 IAM Roles tiền tố `aem-` gồm 1 EC2 runtime role và 2 GitHub OIDC deploy roles.*
 
-![Chi tiết 3 IAM Roles aem-* với Trusted entities tương ứng](/images/5-Workshop/5.8-IAM-And-S3-CD/18.png)
+![Chi tiết 3 IAM Roles aem-* với Trusted entities tương ứng]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/03-detailed-view-of-the-3-aem-iam-roles-and-their-trusted-entities.png" >}})
 
 *Hình 5.4-3. Đối chiếu Trusted entities (`AWS Service: ec2` và `OIDC token.actions.githubusercontent.com`).*
 
@@ -311,7 +351,7 @@ Hệ thống sử dụng 2 S3 Buckets riêng tư tại region **`ap-southeast-1`
    * *Bucket type:* `General purpose` · **Namespace:** `Global namespace`
    * *Bucket name:* `aem-dev-backend-artifacts-<unique-suffix>` (và tương tự cho `aem-dev-frontend-artifacts-<unique-suffix>`).
 
-![Khởi tạo S3 Artifact Bucket cho Backend tại ap-southeast-1](/images/5-Workshop/5.8-IAM-And-S3-CD/19.png)
+![Khởi tạo S3 Artifact Bucket cho Backend tại ap-southeast-1]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/04-create-s3-artifact-bucket-for-backend-in-ap-southeast-1.png" >}})
 
 *Hình 5.4-4. Khởi tạo S3 Artifact Bucket tại region `ap-southeast-1`.*
 
@@ -322,7 +362,7 @@ Hệ thống sử dụng 2 S3 Buckets riêng tư tại region **`ap-southeast-1`
 * *Default encryption:* `Server-side encryption with Amazon S3 managed keys (SSE-S3)` (**\$0**).
 * *Lifecycle rule:* Tự động xóa các gói artifact bản build cũ sau **`30 days`** để tránh tích lũy dung lượng lưu trữ vượt hạn mức dự toán.
 
-![Cấu hình ACLs disabled, Block all public access và mã hóa SSE-S3](/images/5-Workshop/5.8-IAM-And-S3-CD/19.2.png)
+![Cấu hình ACLs disabled, Block all public access và mã hóa SSE-S3]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/05-configure-acls-disabled-block-all-public-access-and-sse-s3.png" >}})
 
 *Hình 5.4-5. Bảo mật S3 Bucket với Block all public access và mã hóa mặc định SSE-S3.*
 
@@ -330,7 +370,7 @@ Hệ thống sử dụng 2 S3 Buckets riêng tư tại region **`ap-southeast-1`
 
 Trong giao diện **Amazon S3 → General purpose buckets**, xác nhận cả 2 bucket lưu trữ gói phát hành Backend và Frontend đã sẵn sàng tại `ap-southeast-1`:
 
-![Danh sách S3 Buckets của dự án gồm kho lưu trữ Frontend và Backend artifacts](/images/5.13_1-s3-buckets.png)
+![Danh sách S3 Buckets của dự án gồm kho lưu trữ Frontend và Backend artifacts]({{< relurl "images/workshop-evidence/5.4-iam-and-s3/06-project-s3-buckets-showing-frontend-and-backend-artifact-stores.png" >}})
 
 *Hình 5.4-6. Danh sách S3 Buckets hiển thị kho lưu trữ gói cài đặt Frontend và Backend tại `ap-southeast-1`.*
 
@@ -352,7 +392,7 @@ aws bedrock list-inference-profiles \
   --query "inferenceProfileSummaries[?contains(inferenceProfileId, 'claude-haiku-4-5') || contains(inferenceProfileId, 'claude-sonnet-4-6')].{ProfileId:inferenceProfileId,Status:status,Type:type}" \
   --output table
 
-# 2. Gọi thử Converse API (khớp với BedrockConverseClient trong Worker B6)
+# 2. Gọi thử Converse API (khớp với BedrockConverseClient trong AI worker)
 aws bedrock-runtime converse \
   --region ap-southeast-1 \
   --model-id global.anthropic.claude-haiku-4-5-20251001-v1:0 \
@@ -395,3 +435,7 @@ aws s3api list-buckets --query 'Buckets[?contains(Name, `aem`) || contains(Name,
 - Máy chủ EC2 và các workflows trên GitHub Actions hoàn toàn dùng **IAM Instance Profile / OIDC Token ngắn hạn**, không lưu bất kỳ AWS Access Key dài hạn nào trên máy chủ hay GitHub Secrets.
 - Điều kiện `ArnEquals` trên `bedrock:InferenceProfileArn` đảm bảo tiến trình Worker trên EC2 chỉ có thể gọi đúng 2 inference profiles đã được phê duyệt trong dự toán ngân sách \$200.
 {{% /notice %}}
+
+**Bổ sung quyền runtime cho frontend:** thay `${FRONTEND_ARTIFACTS_BUCKET_ARN}` bằng ARN bucket frontend thực tế. EC2 cần `s3:GetObject` trên `frontend/releases/*` để tải cả archive, checksum và script; chỉ có quyền bucket backend sẽ làm frontend deploy lỗi `AccessDenied`. JSON trust policy phía trên dùng `StringEquals` và immutable `sub`; giữ đúng `workflow=Deploy frontend` hoặc `Deploy backend` cho từng role, không đổi thành wildcard `StringLike`. Điều kiện `bedrock:InferenceProfileArn` trong policy Bedrock phải được giữ nguyên.
+
+[Policy nguồn của role frontend](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/iam/github-actions-frontend-deploy-policy.example.json).

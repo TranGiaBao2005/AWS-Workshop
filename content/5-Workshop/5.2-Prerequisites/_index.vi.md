@@ -1,9 +1,10 @@
 ---
 title : "Điều kiện tiên quyết"
-date : 2024-01-01
 weight : 2
 chapter : false
 pre : " <b> 5.2. </b> "
+aliases:
+  - "/vi/5-workshop/5.2-section/"
 ---
 
 Trước khi tiến hành thiết lập tuần tự từng dịch vụ AWS từ mục **`5.3` → `5.12`**, cần chuẩn bị đầy đủ các điều kiện tiên quyết về tài khoản AWS, quyền truy cập mô hình Amazon Bedrock, tên miền / kho mã nguồn GitHub và bộ công cụ phát triển dưới đây.

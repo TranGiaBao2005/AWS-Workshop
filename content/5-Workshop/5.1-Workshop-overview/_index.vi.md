@@ -1,9 +1,10 @@
 ---
 title : "Tổng quan, Kiến trúc & Chi phí"
-date : 2024-01-01
 weight : 1
 chapter : false
 pre : " <b> 5.1. </b> "
+aliases:
+  - "/vi/5-workshop/5.1-section/"
 ---
 
 ### 1. Giới thiệu AI Exam Maker
@@ -12,7 +13,7 @@ pre : " <b> 5.1. </b> "
 
 Dự án kết hợp **Next.js, ASP.NET Core .NET 10 và PostgreSQL** cùng các dịch vụ AWS, kết nối liền mạch các bước sinh câu hỏi, ngân hàng câu hỏi tái sử dụng, ghép đề, duyệt chéo và xuất đề trong khi vẫn giữ quyền quyết định học thuật thuộc về con người.
 
-Bài Workshop này giải thích chi tiết kiến trúc và quy trình triển khai trong chương trình FCJ/FCAJ, dựa trên [mã nguồn commit `9d96699`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a) và sơ đồ kiến trúc chính thức của nhóm.
+Bài Workshop này giải thích chi tiết kiến trúc và quy trình triển khai trong chương trình FCJ/FCAJ, dựa trên [mã nguồn commit `27c2ce7`](https://github.com/flwndyy/new-ai-exam-maker/tree/27c2ce71d8734176ac7d836255caf5087e4d9825) và sơ đồ kiến trúc chính thức của nhóm.
 
 ---
 
@@ -29,7 +30,7 @@ Sau khi hoàn thành các phần thực hành từ `5.3` đến `5.12`, người
 
 ### 3. Kiến trúc AWS & Trình tự Triển khai Phụ thuộc
 
-![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM](/images/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png)
+![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM]({{< relurl "images/workshop-evidence/5.1-workshop-overview/01-ai-exam-maker-aws-architecture-numbered-116-cognito-nginx-api-and-worker.png" >}})
 
 *Hình 1. Sơ đồ kiến trúc AI Exam Maker chính thức của nhóm (đánh số 1–16). EC2 `t4g.small` (ARM64) chạy frontend, API và Worker; RDS PostgreSQL 16 dùng `db.t4g.micro`, Single-AZ.*
 
@@ -71,7 +72,7 @@ Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT 
 
 - Khi có thay đổi trên nhánh `main`, workflow frontend build Next.js ra `out/`, đóng gói kèm checksum SHA-256, tải lên S3 riêng tư và dùng SSM Run Command yêu cầu EC2 tải về, kiểm tra, giải nén và trỏ symlink `current` (giữ tối đa **5 bản release** để rollback nhanh).
 - Workflow backend riêng biệt build API & Worker cho `linux-arm64` kèm EF Core migration bundle và triển khai qua S3 & SSM.
-- **Dự toán & Kiểm soát chi phí (2 Tháng — đồng bộ `context.md`):**
+- **Dự toán & Kiểm soát chi phí (2 Tháng — đồng bộ đặc tả dự án):**
 
 | Hạng mục | Cơ sở dự toán | USD/tháng | USD/2 tháng |
 | :--- | :--- | ---: | ---: |
@@ -100,8 +101,8 @@ Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT 
 
 Workshop tập trung vào quy trình soạn thảo, duyệt và xuất đề thi trên AWS. Tổ chức thi trực tuyến, nộp bài học sinh và chấm điểm tự động nằm ngoài phạm vi bài này.
 
-- [Ngữ cảnh dự án: phạm vi, quy trình và kiến trúc](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md)
-- [AWS Runbook: mạng, EC2, RDS, DNS và HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-runbook.md)
-- [Frontend CI/CD qua S3, SSM và EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-o7-frontend-cicd.md)
-- [Worker sinh câu hỏi, lọc trùng và thẩm định đáp án](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs)
-- [Quy trình duyệt câu hỏi](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a6-question-workflow.md) và [phiên bản đề thi, snapshot & công bố](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a7-exam-workflow.md)
+- [Ngữ cảnh dự án: phạm vi, quy trình và kiến trúc](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/context.md)
+- [AWS Runbook: mạng, EC2, RDS, DNS và HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-runbook.md)
+- [Frontend CI/CD qua S3, SSM và EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/aws-o7-frontend-cicd.md)
+- [Worker sinh câu hỏi, lọc trùng và thẩm định đáp án](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs)
+- [Quy trình duyệt câu hỏi](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/a6-question-workflow.md) và [phiên bản đề thi, snapshot & công bố](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/a7-exam-workflow.md)

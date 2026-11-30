@@ -1,9 +1,10 @@
 ---
 title : "Prerequisites"
-date : 2024-01-01
 weight : 2
 chapter : false
 pre : " <b> 5.2. </b> "
+aliases:
+  - "/en/5-workshop/5.2-section/"
 ---
 
 Before provisioning each AWS service sequentially in sections **`5.3` → `5.12`**, verify that the following AWS account, Amazon Bedrock model access, custom domain / GitHub repository, and local tooling prerequisites are ready.

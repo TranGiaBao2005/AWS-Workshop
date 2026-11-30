@@ -1,12 +1,13 @@
 ---
 title : "Quản trị Cấu hình Tập trung với SSM Parameter Store"
-date : 2024-01-01
 weight : 8
 chapter : false
 pre : " <b> 5.8. </b> "
+aliases:
+  - "/vi/5-workshop/5.8-section/"
 ---
 
-Sau khi đã khởi tạo xong **S3 Buckets (`5.4`)**, **RDS PostgreSQL 16 (`5.5`)**, **SQS & DLQ (`5.6`)** và **Amazon Cognito (`5.7`)**, trong phần này chúng ta gom toàn bộ các thông số kết nối, URL, định danh và thông tin bí mật của các dịch vụ trên vào **AWS Systems Manager Parameter Store** ở phân tầng **Standard (\$0/tháng)** theo [`docs/runbooks/parameter-store.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/runbooks/parameter-store.md) — cam kết không hardcode secret trong mã nguồn và không lưu file `.env` chứa mật khẩu trên máy chủ EC2.
+Sau khi đã khởi tạo xong **S3 Buckets (`5.4`)**, **RDS PostgreSQL 16 (`5.5`)**, **SQS & DLQ (`5.6`)** và **Amazon Cognito (`5.7`)**, trong phần này chúng ta gom toàn bộ các thông số kết nối, URL, định danh và thông tin bí mật của các dịch vụ trên vào **AWS Systems Manager Parameter Store** ở phân tầng **Standard (\$0/tháng)** theo [`docs/runbooks/parameter-store.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/docs/runbooks/parameter-store.md) — cam kết không hardcode secret trong mã nguồn và không lưu file `.env` chứa mật khẩu trên máy chủ EC2.
 
 {{% notice info %}}
 **Tại sao bước `5.8` đặt sau `5.4 → 5.7` và đứng trước `5.9 (EC2)`?**
@@ -24,13 +25,13 @@ Hệ thống Parameter Store cần lưu chính xác **Endpoint & mật khẩu c�
 
 #### Bước 1: Tạo tham số cấu hình mẫu `/exammaker/dev/Bedrock/ModelId`
 
-1. Mở **AWS Systems Manager → Application Management → Parameter Store → Create parameter** (hoặc chạy script tự động [`./infra/ssm/setup-ssm.sh`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/ssm/setup-ssm.sh)).
+1. Mở **AWS Systems Manager → Application Management → Parameter Store → Create parameter** (hoặc chạy script tự động [`./infra/ssm/setup-ssm.sh`](https://github.com/flwndyy/new-ai-exam-maker/blob/27c2ce71d8734176ac7d836255caf5087e4d9825/infra/ssm/setup-ssm.sh)).
 2. Cấu hình tham số `/exammaker/dev/Bedrock/ModelId` (ánh xạ tự động thành khóa `Bedrock:ModelId` trong .NET 10 `IConfiguration`):
   * *Name:* `/exammaker/dev/Bedrock/ModelId`
   * *Description:* `Active Bedrock inference profile ID (Claude Haiku 4.5 for dev, Claude Sonnet 4.6 for demo)`
   * *Tier:* `Standard` (tối đa 10.000 parameters, kích thước ≤ 4 KB, chi phí **\$0**)
 
-![Tạo tham số /exammaker/dev/Bedrock/ModelId ở Tier Standard](/images/5-Workshop/5.5-SSM-Parameter-Store/11.png)
+![Tạo tham số /exammaker/dev/Bedrock/ModelId ở Tier Standard]({{< relurl "images/workshop-evidence/5.8-ssm-parameter-store/01-create-parameter-exammaker-dev-bedrock-modelid-on-standard-tier.png" >}})
 
 #### Bước 2: Chọn Type & Giá trị cho `/exammaker/dev/Bedrock/ModelId`
 
@@ -39,7 +40,7 @@ Hệ thống Parameter Store cần lưu chính xác **Endpoint & mật khẩu c�
 * *Value:* `global.anthropic.claude-haiku-4-5-20251001-v1:0` (chuyển sang `global.anthropic.claude-sonnet-4-6` khi demo mà không cần sửa mã nguồn).
 * Bấm **Create parameter**.
 
-![Cấu hình Type String và giá trị Bedrock ModelId](/images/5-Workshop/5.5-SSM-Parameter-Store/11.2.png)
+![Cấu hình Type String và giá trị Bedrock ModelId]({{< relurl "images/workshop-evidence/5.8-ssm-parameter-store/02-configure-string-type-and-bedrock-modelid-value.png" >}})
 
 ---
 
@@ -63,7 +64,7 @@ Hệ thống chuẩn hóa đúng **33 tham số** chia thành **2 nhánh phân q
 | **CloudWatch (`5.11`)** | `/exammaker/dev/CloudWatch/{LogGroupName,MetricNamespace}` | `2` | `String` | `/exammaker/dev/app` và `ExamMaker/Dev` |
 | **Ops Secrets (Cô lập)** | `/exammaker-ops/dev/Rds/MasterPassword`<br>`/exammaker-ops/dev/Origin/VerifySecret` | `2` | **`SecureString`** | Lưu mật khẩu gốc DB và secret nội bộ OPS ngoài phạm vi đọc của EC2 role |
 
-![Xác nhận danh sách tham số trên SSM Parameter Store](/images/5-Workshop/5.5-SSM-Parameter-Store/12.png)
+![Xác nhận danh sách tham số trên SSM Parameter Store]({{< relurl "images/workshop-evidence/5.8-ssm-parameter-store/03-verify-parameters-in-ssm-parameter-store.png" >}})
 
 ---
 
@@ -96,3 +97,14 @@ aws ssm get-parameters-by-path \
 - Tách riêng nhánh `/exammaker-ops/dev/*` giúp `aem-exammaker-ec2-role` chỉ được phép gọi `GetParametersByPath` trên `/exammaker/dev/*`.
 - Toàn bộ **33 tham số** (`31` dưới `/exammaker/dev/*` + `2` dưới `/exammaker-ops/dev/*`) đều ở phân tầng **Standard** và mã hóa `SecureString` bằng khóa AWS-managed `alias/aws/ssm`, giữ chi phí quản trị cấu hình ở mức **\$0/tháng**.
 {{% /notice %}}
+
+**Mốc đối chiếu:** danh sách chuẩn tại revision này gồm **33 tham số: 31 application + 2 ops**, với **30 String và 3 SecureString** tính trên cả hai prefix. `Bedrock/ModelId` là String; connection string chứa mật khẩu và hai ops secret là SecureString. `Origin/VerifySecret` là key còn giữ để tương thích script cũ, không có nghĩa CloudFront đang hoạt động. Khi đổi SSM, restart tiến trình API/worker cần nạp lại cấu hình; không giả định tự reload. Số lượng key trong ảnh là bằng chứng tại thời điểm chụp, không thay thế kiểm tra tên/kiểu/giá trị.
+
+### Khóa KMS và tham số origin cũ
+
+Với AWS managed key `alias/aws/ssm`, chính sách mặc định của key cấp khả năng Decrypt cho principal trong cùng tài khoản; quyền đọc vẫn bị giới hạn bởi SSM/IAM và explicit deny. Vì vậy template runtime không cần thêm một statement `kms:Decrypt` riêng chỉ cho key mặc định này. Nếu chuyển sang customer managed key, phải cấp `kms:Decrypt` trên đúng ARN key và kiểm tra key policy; không dùng wildcard cho mọi key. Xem [tài liệu AWS về quyền Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-setting-up.html).
+
+Ở revision `27c2ce7`, script setup/verify vẫn tạo hoặc kiểm tra `Origin/VerifySecret`; Workshop tiếp tục ghi nhận 33 tham số để khớp code, không âm thầm đổi thành 32. Để loại bỏ key: cập nhật cả setup, verify, runbook và inventory trong repository ứng dụng; chạy kiểm tra lại để không còn phụ thuộc; sau đó người vận hành mới xóa key trên AWS. Khi hoàn tất thay đổi đó, inventory sẽ là 31 application + 1 ops (32 tổng, 30 String + 2 SecureString). Việc xóa secret và sửa repository ứng dụng chưa được thực hiện trong lần chỉnh website này.
+
+
+**Theo dõi gỡ secret cũ:** người giữ tài khoản AWS chịu trách nhiệm. Hạn xử lý: trước buổi nghiệm thu cuối, sau khi cập nhật và kiểm tra setup/verify trong repository ứng dụng. Ngày xóa thực tế: chưa xác nhận. Chưa đổi inventory thành 32 khi script vẫn kiểm tra key này; không coi ghi chú này là bằng chứng đã xóa.
