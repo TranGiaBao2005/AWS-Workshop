@@ -41,6 +41,24 @@ identifier = "AWS Study Group FB"
 url = "https://www.facebook.com/groups/awsstudygroupfcj"
 weight = 20
 
+[[Languages.en.menu.shortcuts]]
+name = "<i class='fab fa-youtube'></i> YouTube Channel"
+identifier = "AWS Study Group YouTube"
+url = "https://www.youtube.com/@AWSStudyGroup"
+weight = 30
+
+[[Languages.en.menu.shortcuts]]
+name = "<i class='fas fa-book'></i> AWS Learning Docs"
+identifier = "AWS Learning Docs"
+url = "https://cloudjourney.awsstudygroup.com"
+weight = 40
+
+[[Languages.en.menu.shortcuts]]
+name = "<i class='fas fa-balance-scale'></i> FCAJ Rules"
+identifier = "FCAJ Rules"
+url = "https://hcm-rules.awsfcaj.com/"
+weight = 50
+
 [Languages.vi]
 title = "Báo cáo thực tập"
 weight = 2
@@ -58,6 +76,24 @@ name = "<i class='fab fa-facebook'></i> AWS Study Group - Nhóm FB"
 identifier = "AWS Study Group FB"
 url = "https://www.facebook.com/groups/awsstudygroupfcj"
 weight = 20
+
+[[Languages.vi.menu.shortcuts]]
+name = "<i class='fab fa-youtube'></i> Kênh YouTube"
+identifier = "AWS Study Group YouTube"
+url = "https://www.youtube.com/@AWSStudyGroup"
+weight = 30
+
+[[Languages.vi.menu.shortcuts]]
+name = "<i class='fas fa-book'></i> Tài liệu học AWS"
+identifier = "AWS Learning Docs"
+url = "https://cloudjourney.awsstudygroup.com"
+weight = 40
+
+[[Languages.vi.menu.shortcuts]]
+name = "<i class='fas fa-balance-scale'></i> Luật FCAJ"
+identifier = "FCAJ Rules"
+url = "https://hcm-rules.awsfcaj.com/"
+weight = 50
 
 [markup]
   [markup.goldmark]

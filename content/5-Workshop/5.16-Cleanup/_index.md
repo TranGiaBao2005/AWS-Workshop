@@ -1,9 +1,9 @@
 ---
 title : "Clean up"
 date : 2024-01-01
-weight : 11
+weight : 16
 chapter : false
-pre : " <b> 5.11. </b> "
+pre : " <b> 5.16. </b> "
 ---
 
 This guide covers the complete teardown procedure for all **AI Exam Maker** infrastructure resources in the **`ap-southeast-1` (Singapore)** region after completing the demo and project evaluation, ensuring zero unexpected background charges.

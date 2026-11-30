@@ -73,7 +73,7 @@ Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT 
 
 - Khi có thay đổi trên nhánh `main`, workflow frontend build Next.js ra `out/`, đóng gói kèm checksum SHA-256, tải lên S3 riêng tư và dùng SSM Run Command yêu cầu EC2 tải về, kiểm tra, giải nén và trỏ symlink `current` (giữ tối đa **5 bản release** để rollback nhanh).
 - Workflow backend riêng biệt build API & Worker cho `linux-arm64` kèm EF Core migration bundle và triển khai qua S3 & SSM.
-- **Dự toán & Kiểm soát chi phí (2 Tháng):** Tổng dự toán hạ tầng & Bedrock là **$101.30 tạm tính + $45.00 dự phòng = $146.30 ≤ $200.00** (~$166.90 nếu chạy EC2/RDS 24/7). Kết hợp hạn ngạch ứng dụng, trần token, AWS Budgets (`50%`, `80%`, `100%`, `Forecasted 80%`) và quy trình dọn dẹp triệt để (Mục 5.11).
+- **Dự toán & Kiểm soát chi phí (2 Tháng):** Tổng dự toán hạ tầng & Bedrock là **$101.30 tạm tính + $45.00 dự phòng = $146.30 ≤ $200.00** (~$166.90 nếu chạy EC2/RDS 24/7). Kết hợp hạn ngạch ứng dụng, trần token, AWS Budgets (`50%`, `80%`, `100%`, `Forecasted 80%`) và quy trình dọn dẹp triệt để (Mục 5.16).
 
 ---
 

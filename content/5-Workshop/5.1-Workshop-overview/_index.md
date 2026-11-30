@@ -73,7 +73,7 @@ The current deployment intentionally excludes CloudFront, ALB, NAT Gateway, and 
 
 - When changes reach `main`, the frontend workflow builds Next.js into `out/`, packages a release with a SHA-256 checksum, uploads it to private S3, and instructs EC2 via SSM to download, verify, extract, and switch the `current` symlink (retaining up to **5 releases** for fast rollback).
 - A separate backend workflow publishes the API and Worker for `linux-arm64` with an EF Core migration bundle through S3 and SSM.
-- **Budget & Cost Control (2-Month Estimate):** Total estimated infrastructure & Bedrock cost is **$101.30 subtotal + $45.00 reserve = $146.30 ≤ $200.00** (~$166.90 if EC2/RDS run 24/7). Application quotas, token ceilings, AWS Budgets alerts (`50%`, `80%`, `100%`, `Forecasted 80%`), and complete post-demo teardown (Section 5.11) keep spending strictly under control.
+- **Budget & Cost Control (2-Month Estimate):** Total estimated infrastructure & Bedrock cost is **$101.30 subtotal + $45.00 reserve = $146.30 ≤ $200.00** (~$166.90 if EC2/RDS run 24/7). Application quotas, token ceilings, AWS Budgets alerts (`50%`, `80%`, `100%`, `Forecasted 80%`), and complete post-demo teardown (Section 5.16) keep spending strictly under control.
 
 ---
 
