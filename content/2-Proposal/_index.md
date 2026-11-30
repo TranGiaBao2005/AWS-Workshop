@@ -1,13 +1,13 @@
 ---
-title: "Proposal"
+title: "Proposal: AI Exam Maker Platform on AWS"
+menuTitle: "Proposal"
 date: 2024-01-01
 weight: 2
 chapter: false
 pre: " <b> 2. </b> "
 ---
 
-# AI EXAM MAKER – AI-Assisted Question Generation and Exam Management Platform
-## Cost-Optimized AWS Architecture for Asynchronous AI Question Generation and Department-Level Exam Approval
+> **Cost-Optimized AWS Architecture for Asynchronous AI Question Generation and Department-Level Exam Approval**
 
 ---
 

@@ -1,12 +1,11 @@
 ---
-title: "Workshop"
+title: "Workshop: Triển khai Hạ tầng AWS cho Hệ thống AI Exam Maker"
+menuTitle: "Workshop"
 date: 2024-01-01
 weight: 5
 chapter: false
 pre: " <b> 5. </b> "
 ---
-
-# Triển khai Hạ tầng AWS cho Hệ thống AI Exam Maker
 
 #### Tổng quan
 

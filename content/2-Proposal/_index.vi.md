@@ -1,13 +1,13 @@
 ---
-title: "Bản đề xuất"
+title: "Bản đề xuất: Nền tảng AI Exam Maker trên AWS"
+menuTitle: "Bản đề xuất"
 date: 2024-01-01
 weight: 2
 chapter: false
 pre: " <b> 2. </b> "
 ---
 
-# AI EXAM MAKER – Nền tảng Sinh Câu hỏi Bằng AI và Quản lý Đề thi
-## Kiến trúc AWS Tối ưu Chi phí cho Quy trình Sinh Câu hỏi AI Bất đồng bộ và Phê duyệt Đề thi Cấp Tổ bộ môn
+> **Kiến trúc AWS Tối ưu Chi phí cho Quy trình Sinh Câu hỏi AI Bất đồng bộ và Phê duyệt Đề thi Cấp Tổ bộ môn**
 
 ---
 
