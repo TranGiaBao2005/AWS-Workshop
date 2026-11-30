@@ -14,7 +14,7 @@ Before provisioning each AWS service sequentially in sections **`5.3` → `5.12`
 
 * *AWS Account:* Active AWS account with dedicated project budget tracking (**`\$200.00/Quarterly`** ceiling).
 * *Target AWS Region:* `ap-southeast-1` (Asia Pacific — Singapore) for lowest network latency to users in Vietnam.
-* *Deployment Permissions:* IAM User/Role (such as `admin-cli`) with permissions across VPC, IAM, S3, RDS, SQS, Cognito, SSM, EC2, CloudWatch, SNS, Budgets, and Bedrock. **Never use the AWS Root Account** for daily operations.
+* *Deployment Permissions:* Initial operator provisioning uses **AWS CloudShell** or short-lived administrative SSO / CLI sessions with permissions across VPC, IAM, S3, RDS, SQS, Cognito, SSM, EC2, CloudWatch, SNS, Budgets, and Bedrock (while the EC2 runtime and GitHub Actions CI/CD pipelines use **zero long-lived AWS Access Keys**). **Never use the AWS Root Account** for daily operations.
 * *Amazon Bedrock Model Access:* Enabled access to the 2 Claude inference profiles on **Amazon Bedrock**:
   * `global.anthropic.claude-haiku-4-5-20251001-v1:0` (cost-effective dev/test model)
   * `global.anthropic.claude-sonnet-4-6` (high-accuracy live demo model)
@@ -32,7 +32,7 @@ Rather than provisioning services in arbitrary order, this workshop guides you t
 | **3** | **5.5** | **Amazon RDS PostgreSQL 16** | `exammaker-dev-db-subnets`, `exammaker-dev-pg` (`db.t4g.micro`, `20 GiB gp3`, Single-AZ, Private Subnets) | Depends on VPC, Private Subnets & `aem-rds-sg` (**5.3**) |
 | **4** | **5.6** | **Amazon SQS & Dead-Letter Queue** | `exammaker-dev-ai-jobs-dlq` & `exammaker-dev-ai-jobs` (`Visibility = 300s`, `Long Polling = 20s`, `maxReceiveCount = 3`) | DLQ created before Main Queue; outputs URLs for SSM |
 | **5** | **5.7** | **Amazon Cognito & 3 RBAC Groups** | User Pool `exammaker-dev-users`, Public SPA Client `exammaker-dev-spa` (PKCE), 3 groups (`admin`, `head`, `teacher`) | Outputs `UserPoolId` & `ClientId` for SSM and Frontend |
-| **6** | **5.8** | **SSM Parameter Store** | **34 parameters** (`32` under `/exammaker/dev/*` + `2` under `/exammaker-ops/dev/*`) on `Standard` tier (\$0) | Depends on Endpoints/IDs from **5.4, 5.5, 5.6, 5.7** |
+| **6** | **5.8** | **SSM Parameter Store** | **33 standardized parameters** (`31` under `/exammaker/dev/*` + `2` under `/exammaker-ops/dev/*`) on `Standard` tier (\$0) | Depends on Endpoints/IDs from **5.4, 5.5, 5.6, 5.7** |
 | **7** | **5.9** | **EC2, EBS, Elastic IP & SSM Runtime** | `aem-exammaker-ec2` (`t4g.small`, `30 GiB gp3` encrypted), `aem-exammaker-eip` (`<ELASTIC_IP>`), SSM Managed Node `Online` | Depends on Public Subnet & SG (**5.3**), IAM Role (**5.4**), SSM Params (**5.8**) |
 | **8** | **5.10** | **Domain HTTPS (Nginx) & CI/CD** | DNS `app.<your-domain>` → EIP, Nginx + Certbot HTTPS on EC2, GitHub Actions deploy via S3 & SSM Run Command | Depends on OIDC/S3 (**5.4**), Cognito Callback (**5.7**), EC2/SSM (**5.9**) |
 | **9** | **5.11** | **CloudWatch & Amazon SNS** | SNS `exammaker-dev-alerts`, Log Group `/exammaker/dev/app` (7-day), 4 Metric Filters, **10/10 Standard Alarms** | Depends on metrics/logs from RDS (**5.5**), SQS (**5.6**), EC2 (**5.9**), App (**5.10**) |

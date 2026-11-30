@@ -22,7 +22,7 @@ In this final AWS configuration section (`5.12`), we establish an **AWS Budgets*
 #### Step 2: Set Budget Name & \$200.00 Quarterly Amount
 
 * *Budget name:* `exammaker-200usd-budget`
-* *Period:* `Quarterly`
+* *Period:* `Quarterly` (Chosen because AWS Budgets supports standard `Daily`/`Monthly`/`Quarterly`/`Annually` cycles without a custom 2-month period; a single `Quarterly` budget covers the project's entire 2-month development and demo window under one \$200.00 ceiling)
 * *Budget renewal type:* `Recurring budget`
 * *Budgeting method:* `Fixed`
 * *Budgeted amount:* `\$200.00`

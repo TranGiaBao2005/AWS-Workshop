@@ -21,8 +21,8 @@ In this section, we set up asynchronous processing with **Amazon SQS** for AI qu
   * *Visibility timeout:* `30` Seconds
   * *Message retention period:* `14` Days (`1,209,600` seconds — retains failed job payloads long enough for engineering root-cause analysis)
   * *Delivery delay:* `0` Seconds
-  * *Maximum message size:* `256` KiB (or `1,024` KiB / `1 MiB` per current AWS SQS default quota)
-  * *Receive message wait time:* `0` Seconds at initial creation (standardized to `20` Seconds Long Polling in active runtime)
+  * *Maximum message size:* `256` KiB
+  * *Receive message wait time:* `0` Seconds at initial creation (synchronized to `20` Seconds Long Polling by `setup-sqs.sh` in active runtime)
   * *Encryption:* `Enabled` — `Amazon SQS key (SSE-SQS)` (**\$0**).
 3. Click **Create queue**.
 
@@ -41,7 +41,7 @@ In this section, we set up asynchronous processing with **Amazon SQS** for AI qu
   * *Visibility timeout:* `300` Seconds (5 minutes) — safely exceeds the maximum Worker execution duration so SQS does not redeliver an in-progress job.
   * *Message retention period:* `4` Days (`345,600` seconds)
   * *Delivery delay:* `0` Seconds
-  * *Maximum message size:* `256` KiB (or `1,024` KiB / `1 MiB`)
+  * *Maximum message size:* `256` KiB
   * *Receive message wait time (Long Polling):* `20` Seconds — eliminates ~99% of empty polling requests, staying well within the 1M free requests/month tier.
   * *Encryption:* `Amazon SQS key (SSE-SQS)` (**\$0**).
   * *Dead-letter queue (Redrive policy):* `Enabled` → attach `exammaker-dev-ai-jobs-dlq` with **Maximum receives = `3`**.

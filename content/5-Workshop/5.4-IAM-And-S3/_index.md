@@ -6,18 +6,18 @@ chapter : false
 pre : " <b> 5.4. </b> "
 ---
 
-In this section, we establish the identity and artifact-storage foundation required before launching compute or CI/CD workflows: the **GitHub OIDC Identity Provider** (`token.actions.githubusercontent.com`), **3 Least-Privilege IAM Roles** (`aem-*`) with zero long-lived access keys and zero SSH exposure, and **2 private S3 Artifact Buckets** (`aem-dev-backend-artifacts-<unique-suffix>` & `aem-dev-frontend-artifacts-<unique-suffix>`).
+In this section, we establish the identity and artifact-storage foundation required before launching compute or CI/CD workflows: the **GitHub OIDC Identity Provider** (`token.actions.githubusercontent.com`), **3 Least-Privilege IAM Roles** (`aem-*`) with zero long-lived access keys on the EC2 runtime or CI/CD pipelines and zero SSH exposure, **2 private S3 Artifact Buckets** (`aem-dev-backend-artifacts-<unique-suffix>` & `aem-dev-frontend-artifacts-<unique-suffix>`), and **Amazon Bedrock** inference profile verification.
 
 {{% notice info %}}
 **Why IAM Roles & S3 Buckets Are Provisioned in Section `5.4`:**
-The **EC2 instance (`5.9`)** must attach the **`aem-exammaker-ec2-role`** Instance Profile at launch so it can register with **SSM Fleet Manager**, read configuration from **SSM Parameter Store (`5.8`)**, push application logs to **CloudWatch Logs (`5.11`)**, invoke **SQS (`5.6`) / Bedrock**, and pull release packages from these **2 S3 Buckets**.
+The **EC2 instance (`5.9`)** must attach the **`aem-exammaker-ec2-role`** Instance Profile at launch so it can register with **SSM Fleet Manager**, read configuration from **SSM Parameter Store (`5.8`)**, push logs and metrics to **CloudWatch (`5.11`)**, invoke **SQS (`5.6`) / Bedrock**, and pull release packages from these **2 S3 Buckets**.
 {{% /notice %}}
 
 ---
 
-### 1. Configure GitHub OIDC Identity Provider (Zero Static Access Keys)
+### 1. Configure GitHub OIDC Identity Provider (Zero Static Access Keys in CI/CD)
 
-To eliminate long-lived AWS Access Keys in GitHub Secrets, configure **OpenID Connect (OIDC)** federation between GitHub Actions and AWS IAM:
+To eliminate long-lived AWS Access Keys in GitHub Actions (while initial operator setup uses AWS CloudShell or short-lived administrative CLI sessions), configure **OpenID Connect (OIDC)** federation between GitHub Actions and AWS IAM:
 
 1. Open **AWS IAM → Access management → Identity providers → Add provider**.
 2. Enter the standard GitHub Actions OIDC settings:
@@ -38,37 +38,51 @@ Open **AWS IAM → Roles** and filter by prefix `aem-` to create and verify all 
 
 1. **`aem-exammaker-ec2-role`** *(Trusted entity: `AWS Service: ec2.amazonaws.com`)*:
    - Attaches AWS managed policy **`AmazonSSMManagedInstanceCore`** for SSH-free administration via **SSM Session Manager & Run Command** (port 22 remains closed).
-   - Attaches a scoped inline Least-Privilege policy granting:
-     - **SQS:** receive, delete, and extend visibility timeout for messages on `exammaker-dev-ai-jobs`.
-     - **Amazon Bedrock:** invoke `bedrock:InvokeModel` on the configured inference profiles (`Claude Haiku 4.5` & `Claude Sonnet 4.6`).
-     - **SSM Parameter Store & KMS:** read-only access (`ssm:GetParametersByPath`, `ssm:GetParameters`, `ssm:GetParameter`) under `/exammaker/dev/*` (strictly isolated from `/exammaker-ops/dev/*`) plus `kms:Decrypt` for `SecureString` parameters.
-     - **S3 Artifact Read:** read-only access (`s3:GetObject`, `s3:ListBucket`) to the 2 private project S3 artifact buckets.
-     - **CloudWatch Logs:** `logs:CreateLogGroup`, `logs:CreateLogStream`, `logs:PutLogEvents`, and `logs:DescribeLogStreams` on Log Group `/exammaker/dev/app` so the API, Worker, and CloudWatch Agent can stream structured logs for the 4 Metric Filters in **Section 5.11**.
+   - Attaches a scoped inline Least-Privilege policy matching [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/exammaker-ec2-policy.example.json):
+     - **SQS (`SqsJobQueue`):** grants `sqs:SendMessage`, `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility`, and `sqs:GetQueueAttributes` strictly on the main `exammaker-dev-ai-jobs` queue ARN (no purge/delete queue permissions and no direct DLQ access).
+     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** grants `bedrock:InvokeModel` strictly on the **2 approved inference profile ARNs** (`Claude Haiku 4.5` for dev and `Claude Sonnet 4.6` for demo), while the foundation-model statement enforces an **`ArnEquals` condition on `bedrock:InferenceProfileArn`** so the role cannot invoke unapproved or more expensive Claude models directly (`docs/context.md` §14).
+     - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** scopes `cognito-idp:Admin*` and `ListUsers`/`ListGroups` strictly to the `exammaker-dev-users` User Pool ARN.
+     - **SSM Parameter Store (`ReadConfiguredParameters`):** read-only access (`ssm:GetParameter`, `ssm:GetParameters`, `ssm:GetParametersByPath`) under `/exammaker/dev` and `/exammaker/dev/*` (isolated from `/exammaker-ops/dev/*`).
+     - **CloudWatch Logs & Metrics (`WriteApplicationLogs` & `PublishApplicationMetrics`):** `logs:CreateLogStream`, `logs:DescribeLogStreams`, `logs:PutLogEvents` on `/exammaker/dev/app` and `cloudwatch:PutMetricData` conditioned on `cloudwatch:namespace == "ExamMaker/Dev"`.
+     - **S3 Artifact Read (`ReadBackendReleaseArtifacts`):** `s3:GetObject` on release artifacts for deployment extraction.
 2. **`aem-github-backend-deploy-role`** *(Trusted entity: `Web identity: token.actions.githubusercontent.com`)*:
-   - Trust Policy locked strictly to the project repository and deployment branch (`main`) to upload `.NET 10` (`linux-arm64`) release packages to `aem-dev-backend-artifacts-<unique-suffix>` and trigger deployments via **SSM Run Command**.
+   - Trust Policy locked via **`StringEquals`** to the repository's **immutable subject** claim, branch `refs/heads/main`, and `"token.actions.githubusercontent.com:workflow": "Deploy backend"`.
 3. **`aem-github-frontend-deploy-role`** *(Trusted entity: `Web identity: token.actions.githubusercontent.com`)*:
-   - Trust Policy locked strictly to the project repository and deployment branch (`main`) to upload packaged Next.js Static Export (`out/`) builds with SHA-256 checksums to `aem-dev-frontend-artifacts-<unique-suffix>` and trigger **SSM Run Command** to switch the Nginx `current` symlink on EC2.
+   - Trust Policy locked via **`StringEquals`** to the repository's **immutable subject** claim, branch `refs/heads/main`, and `"token.actions.githubusercontent.com:workflow": "Deploy frontend"`.
 
-#### GitHub OIDC Trust Policy JSON Template
+#### A. GitHub OIDC Trust Policy JSON Template (Immutable Subject Format & Workflow Claim)
 
-When creating `aem-github-backend-deploy-role` and `aem-github-frontend-deploy-role`, scope the Trust Policy on both `aud` and `sub` (replace `<AWS_ACCOUNT_ID>`, `<GITHUB_ORG>`, and `<GITHUB_REPO>` with your own values):
+{{% notice warning %}}
+**Important Note on GitHub OIDC `sub` Claim (Immutable Subject Format):**
+This repository uses GitHub OIDC's **immutable subject** format—the `sub` claim embeds the numeric IDs of both the owner and repository (`repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main`) rather than plain names alone (`repo:<owner>/<repo>:ref:refs/heads/main`). Leaving the default IAM Console wizard policy unchanged causes GitHub Actions deployments to fail with `Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+{{% /notice %}}
+
+Query your repository's exact immutable subject prefix before updating the Trust Policy:
+
+```bash
+gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+# Example output: repo:<owner>@<owner_id>/<repo>@<repo_id>
+```
+
+Below is the exact Trust Policy template ([`infra/iam/github-actions-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-oidc-trust-policy.example.json) and [`github-actions-backend-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-backend-oidc-trust-policy.example.json)) using **`StringEquals`** across all 4 claims (`aud`, `sub`, `workflow`, `ref`). For `aem-github-backend-deploy-role`, set `"token.actions.githubusercontent.com:workflow"` to `"Deploy backend"`:
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
+      "Sid": "GitHubActionsMainOnly",
       "Effect": "Allow",
       "Principal": {
-        "Federated": "arn:aws:iam::<AWS_ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"
+        "Federated": "arn:aws:iam::${AWS_ACCOUNT_ID}:oidc-provider/token.actions.githubusercontent.com"
       },
       "Action": "sts:AssumeRoleWithWebIdentity",
       "Condition": {
         "StringEquals": {
-          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
-        },
-        "StringLike": {
-          "token.actions.githubusercontent.com:sub": "repo:<GITHUB_ORG>/<GITHUB_REPO>:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:<GITHUB_ORG>@<OWNER_ID>/<GITHUB_REPO>@<REPO_ID>:ref:refs/heads/main",
+          "token.actions.githubusercontent.com:workflow": "Deploy frontend",
+          "token.actions.githubusercontent.com:ref": "refs/heads/main"
         }
       }
     }
@@ -76,36 +90,79 @@ When creating `aem-github-backend-deploy-role` and `aem-github-frontend-deploy-r
 }
 ```
 
-#### Inline Permissions Policy Template for `aem-exammaker-ec2-role`
+#### B. Inline Permissions Policy Template for `aem-exammaker-ec2-role` (Enforcing `bedrock:InferenceProfileArn`)
+
+The [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/exammaker-ec2-policy.example.json) template separates inference profile invocation from destination foundation model invocation, enforcing `ArnEquals` on `bedrock:InferenceProfileArn`:
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "SqsQueueConsume",
+      "Sid": "SqsJobQueue",
       "Effect": "Allow",
       "Action": [
-        "sqs:ReceiveMessage",
-        "sqs:DeleteMessage",
         "sqs:ChangeMessageVisibility",
-        "sqs:GetQueueAttributes"
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:ReceiveMessage",
+        "sqs:SendMessage"
       ],
-      "Resource": "arn:aws:sqs:ap-southeast-1:<AWS_ACCOUNT_ID>:exammaker-dev-ai-jobs"
+      "Resource": "${SQS_QUEUE_ARN}"
     },
     {
-      "Sid": "BedrockInvokeModels",
+      "Sid": "BedrockInferenceProfileInvocation",
       "Effect": "Allow",
       "Action": [
         "bedrock:InvokeModel"
       ],
       "Resource": [
-        "arn:aws:bedrock:*:<AWS_ACCOUNT_ID>:inference-profile/global.anthropic.claude-*",
-        "arn:aws:bedrock:*::foundation-model/anthropic.claude-*"
+        "${BEDROCK_HAIKU_INFERENCE_PROFILE_ARN}",
+        "${BEDROCK_SONNET_INFERENCE_PROFILE_ARN}"
       ]
     },
     {
-      "Sid": "SsmAppConfigReadOnly",
+      "Sid": "BedrockFoundationModelViaApprovedProfile",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel"
+      ],
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/${BEDROCK_HAIKU_FOUNDATION_MODEL_ID}",
+        "arn:aws:bedrock:*::foundation-model/${BEDROCK_SONNET_FOUNDATION_MODEL_ID}",
+        "arn:aws:bedrock:::foundation-model/${BEDROCK_HAIKU_FOUNDATION_MODEL_ID}",
+        "arn:aws:bedrock:::foundation-model/${BEDROCK_SONNET_FOUNDATION_MODEL_ID}"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "bedrock:InferenceProfileArn": [
+            "${BEDROCK_HAIKU_INFERENCE_PROFILE_ARN}",
+            "${BEDROCK_SONNET_INFERENCE_PROFILE_ARN}"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "CognitoAdminForConfiguredPool",
+      "Effect": "Allow",
+      "Action": [
+        "cognito-idp:AdminAddUserToGroup",
+        "cognito-idp:AdminCreateUser",
+        "cognito-idp:AdminDeleteUser",
+        "cognito-idp:AdminDisableUser",
+        "cognito-idp:AdminEnableUser",
+        "cognito-idp:AdminGetUser",
+        "cognito-idp:AdminListGroupsForUser",
+        "cognito-idp:AdminRemoveUserFromGroup",
+        "cognito-idp:AdminUpdateUserAttributes",
+        "cognito-idp:AdminUserGlobalSignOut",
+        "cognito-idp:ListGroups",
+        "cognito-idp:ListUsers"
+      ],
+      "Resource": "${COGNITO_USER_POOL_ARN}"
+    },
+    {
+      "Sid": "ReadConfiguredParameters",
       "Effect": "Allow",
       "Action": [
         "ssm:GetParameter",
@@ -113,79 +170,118 @@ When creating `aem-github-backend-deploy-role` and `aem-github-frontend-deploy-r
         "ssm:GetParametersByPath"
       ],
       "Resource": [
-        "arn:aws:ssm:ap-southeast-1:<AWS_ACCOUNT_ID>:parameter/exammaker/dev",
-        "arn:aws:ssm:ap-southeast-1:<AWS_ACCOUNT_ID>:parameter/exammaker/dev/*"
+        "${PARAMETER_ARN_PREFIX}",
+        "${PARAMETER_ARN_PREFIX}/*"
       ]
     },
     {
-      "Sid": "S3ReleaseArtifactsRead",
+      "Sid": "WriteApplicationLogs",
       "Effect": "Allow",
       "Action": [
-        "s3:GetObject",
-        "s3:ListBucket"
+        "logs:CreateLogStream",
+        "logs:DescribeLogStreams",
+        "logs:PutLogEvents"
       ],
       "Resource": [
-        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>",
-        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>/*",
-        "arn:aws:s3:::aem-dev-frontend-artifacts-<unique-suffix>",
-        "arn:aws:s3:::aem-dev-frontend-artifacts-<unique-suffix>/*"
+        "${CLOUDWATCH_LOG_GROUP_ARN}",
+        "${CLOUDWATCH_LOG_GROUP_ARN}:*"
       ]
     },
     {
-      "Sid": "CloudWatchAppLogWrite",
+      "Sid": "PublishApplicationMetrics",
       "Effect": "Allow",
-      "Action": [
-        "logs:CreateLogGroup",
-        "logs:CreateLogStream",
-        "logs:PutLogEvents",
-        "logs:DescribeLogStreams"
-      ],
-      "Resource": "arn:aws:logs:ap-southeast-1:<AWS_ACCOUNT_ID>:log-group:/exammaker/dev/app:*"
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "cloudwatch:namespace": "${CLOUDWATCH_METRIC_NAMESPACE}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadBackendReleaseArtifacts",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "${BACKEND_ARTIFACTS_OBJECT_ARN}"
     }
   ]
 }
 ```
 
-#### Inline Permissions Policy Template for GitHub OIDC Deploy Roles
+#### C. Inline Permissions Policy Template for GitHub OIDC Deploy Roles
 
-Each deploy role is restricted to uploading release artifacts to its designated S3 bucket and invoking `AWS-RunShellScript` via SSM Run Command on the target EC2 instance:
+The `aem-github-backend-deploy-role` policy ([`infra/iam/github-actions-backend-deploy-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-backend-deploy-policy.example.json)) scopes S3 access to `backend/releases/*` and restricts `ssm:SendCommand` to the EC2 instance tagged `Name=aem-exammaker-ec2`:
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "UploadReleaseArtifactToS3",
+      "Sid": "UploadBackendReleaseArtifacts",
       "Effect": "Allow",
       "Action": [
         "s3:PutObject",
-        "s3:GetObject",
-        "s3:ListBucket"
+        "s3:GetObject"
       ],
-      "Resource": [
-        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>",
-        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>/*"
-      ]
+      "Resource": "${BACKEND_ARTIFACTS_BUCKET_ARN}/backend/releases/*"
     },
     {
-      "Sid": "TriggerSsmRunCommandOnTargetEc2",
+      "Sid": "ListBackendReleaseBucket",
       "Effect": "Allow",
-      "Action": [
-        "ssm:SendCommand"
-      ],
+      "Action": "s3:ListBucket",
+      "Resource": "${BACKEND_ARTIFACTS_BUCKET_ARN}",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": "backend/releases/*"
+        }
+      }
+    },
+    {
+      "Sid": "ResolveTaggedEc2Instance",
+      "Effect": "Allow",
+      "Action": "ec2:DescribeInstances",
+      "Resource": "*"
+    },
+    {
+      "Sid": "SendSsmRunShellScriptToEc2",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
       "Resource": [
-        "arn:aws:ssm:ap-southeast-1::document/AWS-RunShellScript",
-        "arn:aws:ec2:ap-southeast-1:<AWS_ACCOUNT_ID>:instance/*"
+        "arn:aws:ssm:ap-southeast-1::document/AWS-RunShellScript"
       ]
     },
     {
-      "Sid": "ReadSsmCommandInvocationStatus",
+      "Sid": "SendSsmCommandToAppInstanceOnly",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": "arn:aws:ec2:ap-southeast-1:${AWS_ACCOUNT_ID}:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "ssm:resourceTag/Name": "aem-exammaker-ec2"
+        }
+      }
+    },
+    {
+      "Sid": "PollSsmCommandInvocation",
       "Effect": "Allow",
       "Action": [
         "ssm:GetCommandInvocation",
         "ssm:ListCommandInvocations"
       ],
       "Resource": "*"
+    },
+    {
+      "Sid": "OptionalPreMigrationRdsSnapshot",
+      "Effect": "Allow",
+      "Action": [
+        "rds:CreateDBSnapshot",
+        "rds:DescribeDBSnapshots",
+        "rds:DescribeDBInstances"
+      ],
+      "Resource": [
+        "${RDS_INSTANCE_ARN}",
+        "arn:aws:rds:ap-southeast-1:${AWS_ACCOUNT_ID}:snapshot:exammaker-dev-pre-mig-*"
+      ]
     }
   ]
 }
@@ -204,8 +300,8 @@ Each deploy role is restricted to uploading release artifacts to its designated 
 ### 3. Create 2 Private S3 Artifact Buckets (Backend & Frontend)
 
 The platform uses 2 private S3 buckets in **`ap-southeast-1`** to store versioned release packages for repeatable deployments and instant rollbacks. Since S3 bucket names are globally unique, replace `<unique-suffix>` with your own identifier:
-* **`aem-dev-backend-artifacts-<unique-suffix>`**: Stores `.NET 10 API`, `.NET 10 Worker`, and `EF Core migration bundle` release archives.
-* **`aem-dev-frontend-artifacts-<unique-suffix>`**: Stores packaged `Next.js` static export (`out/`) release archives.
+* **`aem-dev-backend-artifacts-<unique-suffix>`**: Stores `.NET 10 API`, `.NET 10 Worker`, and `EF Core migration bundle` release archives under `backend/releases/*`.
+* **`aem-dev-frontend-artifacts-<unique-suffix>`**: Stores packaged `Next.js` static export (`out/`) release archives under `frontend/releases/*`.
 
 #### Step 1: Create the S3 Buckets in `ap-southeast-1`
 
@@ -240,10 +336,48 @@ In **Amazon S3 → General purpose buckets**, confirm that both the backend and 
 
 ---
 
-### 4. Verification via AWS CLI
+### 4. Enable & Smoke-Test Amazon Bedrock Inference Profiles (`ap-southeast-1`)
+
+Because older in-region Claude 3 / 3.5 foundation models have reached EOL in `ap-southeast-1`, the platform uses 2 **`ACTIVE`** cross-region inference profiles on **Amazon Bedrock**:
+- **Dev / Test model:** `global.anthropic.claude-haiku-4-5-20251001-v1:0` (Claude Haiku 4.5 — \$1.00/1M input tokens, \$5.00/1M output tokens, ~\$0.024/job).
+- **Demo model:** `global.anthropic.claude-sonnet-4-6` (Claude Sonnet 4.6 — \$3.00/1M input tokens, \$15.00/1M output tokens, ~\$0.072/job).
+
+1. Open **Amazon Bedrock Console (`ap-southeast-1`) → Cross-region inference → Inference profiles** and confirm that both `global.anthropic.claude-haiku-4-5-20251001-v1:0` and `global.anthropic.claude-sonnet-4-6` show status **`Active`** (for first-time Anthropic model usage on an AWS account, submit the one-time Anthropic use-case form in **Model catalog**).
+2. Verify `ACTIVE` status and run a live **Bedrock Converse API** smoke test via AWS CLI:
 
 ```bash
-# Run the automated verification script for IAM Roles & S3 Artifact Bucket
+# 1. Confirm both inference profiles are ACTIVE in ap-southeast-1
+aws bedrock list-inference-profiles \
+  --region ap-southeast-1 \
+  --query "inferenceProfileSummaries[?contains(inferenceProfileId, 'claude-haiku-4-5') || contains(inferenceProfileId, 'claude-sonnet-4-6')].{ProfileId:inferenceProfileId,Status:status,Type:type}" \
+  --output table
+
+# 2. Smoke-test the Converse API (matching BedrockConverseClient in Worker B6)
+aws bedrock-runtime converse \
+  --region ap-southeast-1 \
+  --model-id global.anthropic.claude-haiku-4-5-20251001-v1:0 \
+  --messages '[{"role":"user","content":[{"text":"Reply with the single word: READY"}]}]' \
+  --inference-config '{"maxTokens":16,"temperature":0}' \
+  --query '{Reply:output.message.content[0].text,StopReason:stopReason,InputTokens:usage.inputTokens,OutputTokens:usage.outputTokens}'
+```
+
+Expected response output:
+
+```json
+{
+  "Reply": "READY",
+  "StopReason": "end_turn",
+  "InputTokens": 15,
+  "OutputTokens": 4
+}
+```
+
+---
+
+### 5. Verification via AWS CLI
+
+```bash
+# Run the automated verification script for IAM Roles & S3 Artifact Bucket (10 checks)
 ./infra/deploy/verify-backend-cd.sh
 
 # Verify GitHub OIDC Identity Provider
@@ -257,7 +391,7 @@ aws s3api list-buckets --query 'Buckets[?contains(Name, `aem`) || contains(Name,
 ```
 
 {{% notice tip %}}
-**Zero Long-Lived Credentials & Private Artifact Governance:**
-- Both EC2 and GitHub Actions rely exclusively on **short-lived IAM Role / OIDC tokens**, eliminating static access-key leakage risks.
-- Both S3 buckets enforce **Block All Public Access** and **SSE-S3 (\$0)**, accessed strictly via `aem-exammaker-ec2-role` and the two OIDC deploy roles.
+**Zero Long-Lived Credentials on EC2 / CI & Strict Bedrock Cost Enforcement:**
+- Both the EC2 runtime host and GitHub Actions pipelines rely exclusively on **short-lived IAM Instance Profile / OIDC tokens**, storing zero static AWS Access Keys on servers or in GitHub Secrets.
+- Enforcing `ArnEquals` on `bedrock:InferenceProfileArn` guarantees that the EC2 Worker can only invoke the 2 approved inference profiles budgeted within the \$200 ceiling.
 {{% /notice %}}

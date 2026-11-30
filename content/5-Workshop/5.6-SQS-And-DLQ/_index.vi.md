@@ -23,8 +23,8 @@ Do hàng đợi chính cần tham chiếu đến ARN của DLQ trong cấu hình
   * *Visibility timeout:* `30` Seconds
   * *Message retention period:* `14` Days (`1,209,600` giây — lưu giữ tối đa các job lỗi để đội kỹ thuật phân tích nguyên nhân gốc rễ)
   * *Delivery delay:* `0` Seconds
-  * *Maximum message size:* `256` KiB (hoặc `1,024` KiB / `1 MiB` theo hạn mức mặc định mới trên AWS SQS)
-  * *Receive message wait time:* `0` Seconds khi tạo ban đầu (được đồng bộ lên `20` Seconds Long Polling trên môi trường vận hành)
+  * *Maximum message size:* `256` KiB
+  * *Receive message wait time:* `0` Seconds khi tạo ban đầu (được script `setup-sqs.sh` đồng bộ lên `20` Seconds Long Polling trên môi trường vận hành)
   * *Encryption:* `Enabled` — `Amazon SQS key (SSE-SQS)` (**\$0**).
 3. Bấm **Create queue**.
 
@@ -43,7 +43,7 @@ Do hàng đợi chính cần tham chiếu đến ARN của DLQ trong cấu hình
   * *Visibility timeout:* `300` Seconds (5 phút) — lớn hơn thời gian xử lý tối đa của Worker để SQS không giao trùng cùng một job cho tiến trình khác.
   * *Message retention period:* `4` Days (`345,600` giây)
   * *Delivery delay:* `0` Seconds
-  * *Maximum message size:* `256` KiB (hoặc `1,024` KiB / `1 MiB`)
+  * *Maximum message size:* `256` KiB
   * *Receive message wait time (Long Polling):* `20` Seconds — giảm ~99% số lượng empty receive requests, nằm trọn trong hạn mức 1 triệu request miễn phí/tháng.
   * *Encryption:* `Amazon SQS key (SSE-SQS)` (**\$0**).
   * *Dead-letter queue (Redrive policy):* `Enabled` → chọn `exammaker-dev-ai-jobs-dlq` với **Maximum receives = `3`**.

@@ -12,7 +12,7 @@ pre : " <b> 5.1. </b> "
 
 The project combines **Next.js, ASP.NET Core .NET 10, and PostgreSQL** with AWS services. It connects question generation, a reusable question bank, exam composition, review, and export while keeping academic decisions with human reviewers.
 
-This workshop explains the project's architecture and deployment flow within the FCJ/FCAJ program. It is based on [repository revision `6acd772`](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6) and the architecture diagram supplied by the team.
+This workshop explains the project's architecture and deployment flow within the FCJ/FCAJ program. It is based on [repository revision `9d96699`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a) and the architecture diagram supplied by the team.
 
 ---
 
@@ -22,7 +22,7 @@ By completing the practical sections from `5.3` through `5.12`, readers will be 
 - Build a foundational VPC separating Public and Private Subnets with least-privilege Security Groups and zero NAT Gateway costs.
 - Explain how a static frontend, .NET 10 API, and .NET 10 Worker run together on a single `t4g.small` EC2 instance administered exclusively via SSM Session Manager (with SSH port 22 closed).
 - Distinguish HTTPS web delivery (Nginx), asynchronous AI processing (SQS + DLQ + Amazon Bedrock), and keyless CI/CD deployment traffic (GitHub OIDC → S3 → SSM Run Command → EC2).
-- Configure and verify Amazon Cognito (PKCE + 3 RBAC groups), private RDS PostgreSQL 16, and 34 centralized SSM Parameter Store parameters.
+- Configure and verify Amazon Cognito (PKCE + 3 RBAC groups), private RDS PostgreSQL 16, and the 33 standardized SSM Parameter Store parameters (`31` under `/exammaker/dev/*` + `2` under `/exammaker-ops/dev/*`).
 - Inspect CloudWatch Logs, 10 CloudWatch Alarms, SNS notifications, and AWS Budgets (\$200/Quarter) financial guardrails.
 
 ---
@@ -42,7 +42,7 @@ Application infrastructure is located in **`ap-southeast-1` (Singapore)**. EC2 r
 | **Amazon RDS PostgreSQL 16** | Persist users, catalog data, questions, exam versions, snapshots, jobs, and audit logs (`exammaker-dev-pg`, `db.t4g.micro`, Single-AZ, private subnets). | **Section 5.5** |
 | **Amazon SQS & Dead-Letter Queue** | Decouple AI generation jobs from HTTP requests (`exammaker-dev-ai-jobs` & `exammaker-dev-ai-jobs-dlq`, 300s visibility, 20s Long Polling). | **Section 5.6** |
 | **Amazon Cognito** | Provide Authorization Code + PKCE sign-in (`exammaker-dev-users`, `exammaker-dev-spa`, 3 RBAC groups `admin`, `head`, `teacher`, self-registration off). | **Section 5.7** |
-| **SSM Parameter Store & AWS KMS** | Centralize 34 application parameters (`/exammaker/dev/*`) and KMS-encrypted operational secrets (`/exammaker-ops/dev/*`) on the Standard tier (\$0). | **Section 5.8** |
+| **SSM Parameter Store & AWS KMS** | Centralize 33 standardized parameters (`31` application parameters under `/exammaker/dev/*` + `2` KMS-encrypted operational secrets under `/exammaker-ops/dev/*`) on the Standard tier (\$0). | **Section 5.8** |
 | **EC2 `t4g.small`, EBS `gp3`, Elastic IP & SSM** | Host Nginx, static frontend, .NET API, and .NET Worker on `aem-exammaker-ec2` (`30 GiB gp3`), managed via SSM Fleet Manager / Session Manager. | **Section 5.9** |
 | **Nginx HTTPS Delivery & GitHub Actions CI/CD** | Serve Next.js static export, proxy `/api/*`, and deploy via `GitHub Actions → S3 → SSM Run Command → EC2` with 5-release symlink rollback. | **Section 5.10** |
 | **CloudWatch Logs, Metrics, 10 Alarms & SNS** | Collect 7-day logs (`/exammaker/dev/app`), extract 4 Metric Filters, evaluate 10 Standard Alarms, and send email alerts via `exammaker-dev-alerts`. | **Section 5.11** |
@@ -92,7 +92,7 @@ The current deployment intentionally excludes CloudFront, ALB, NAT Gateway, and 
 | **AWS Credit Ceiling** | | | **200.00** |
 | **Remaining Credit Buffer** | | | **43.70** |
 
-  - **24/7 EC2 & RDS Scenario (730 hours/month):** EC2 increases by ~**\$10.60** and RDS increases by **\$10.00**, bringing the 2-month total estimate to **\$176.90** (including the \$45.00 contingency reserve), leaving **\$23.10** below the **\$200.00** ceiling. Application quotas (10 requests/user/day, max 10 questions/request), token ceilings (100,000 tokens/user/day, 500,000 tokens/day system-wide), AWS Budgets alerts (`50%`, `80%`, `100%`, `Forecasted 80%`), and complete post-demo teardown (Section 5.14) keep spending strictly under control.
+  - **24/7 EC2 & RDS Scenario (730 hours/month):** EC2 increases by ~**\$10.60** and RDS increases by **\$10.00**, bringing the 2-month total estimate to **\$176.90** (including the \$45.00 contingency reserve), leaving **\$23.10** below the **\$200.00** ceiling. Application quotas (10 requests/user/day, max 10 questions/request), token ceilings (100,000 tokens/user/day, 500,000 tokens/day system-wide), AWS Budgets (`Quarterly` \$200.00 — chosen because AWS Budgets only supports standard `Daily`/`Monthly`/`Quarterly`/`Annually` cycles without a native 2-month period, allowing a single `Quarterly` budget to govern the full 2-month development and demo window), and complete post-demo teardown (Section 5.14) keep spending strictly under control.
 
 ---
 
@@ -100,8 +100,8 @@ The current deployment intentionally excludes CloudFront, ALB, NAT Gateway, and 
 
 This workshop covers exam preparation and export on AWS. Online exam delivery, student submissions, and automatic grading are out of scope.
 
-- [Project context: scope, workflow, and architecture](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md)
-- [AWS runbook: networking, EC2, RDS, DNS, and HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md)
-- [Frontend CI/CD through S3, SSM, and EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o7-frontend-cicd.md)
-- [Worker generation, deduplication, and verification](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs)
-- [Question review](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a6-question-workflow.md) and [exam versions, snapshots, and publishing](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a7-exam-workflow.md)
+- [Project context: scope, workflow, and architecture](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md)
+- [AWS runbook: networking, EC2, RDS, DNS, and HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-runbook.md)
+- [Frontend CI/CD through S3, SSM, and EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-o7-frontend-cicd.md)
+- [Worker generation, deduplication, and verification](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs)
+- [Question review](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a6-question-workflow.md) and [exam versions, snapshots, and publishing](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a7-exam-workflow.md)

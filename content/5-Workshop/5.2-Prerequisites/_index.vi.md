@@ -14,7 +14,7 @@ Trước khi tiến hành thiết lập tuần tự từng dịch vụ AWS từ 
 
 * *Tài khoản AWS:* Tài khoản AWS đã kích hoạt, ưu tiên có AWS Credits hoặc ngân sách quản trị riêng cho dự án (**trần ngân sách `\$200.00/Quý`**).
 * *AWS Region triển khai:* `ap-southeast-1` (Asia Pacific — Singapore) nhằm tối ưu độ trễ mạng cho người dùng tại Việt Nam.
-* *Quyền IAM triển khai:* Sử dụng IAM User/Role quản trị triển khai (ví dụ `admin-cli`, được cấp quyền trên VPC, IAM, S3, RDS, SQS, Cognito, SSM, EC2, CloudWatch, SNS, Budgets và Bedrock). Tuyệt đối **không dùng Root Account** cho thao tác vận hành hằng ngày.
+* *Quyền IAM triển khai:* Thao tác dựng hạ tầng ban đầu của người vận hành sử dụng **AWS CloudShell** hoặc phiên SSO / IAM quản trị ngắn hạn (được cấp quyền trên VPC, IAM, S3, RDS, SQS, Cognito, SSM, EC2, CloudWatch, SNS, Budgets và Bedrock; riêng máy chủ EC2 runtime và pipeline GitHub Actions CI/CD cam kết **100% không dùng Access Key dài hạn**). Tuyệt đối **không dùng Root Account** cho thao tác vận hành hằng ngày.
 * *Amazon Bedrock Model Access:* Đã kích hoạt quyền gọi 2 inference profiles của Claude trên **Amazon Bedrock**:
   * `global.anthropic.claude-haiku-4-5-20251001-v1:0` (dùng cho môi trường dev/test tiết kiệm chi phí)
   * `global.anthropic.claude-sonnet-4-6` (dùng cho buổi demo chất lượng cao)
@@ -32,7 +32,7 @@ Khác với cách làm rời rạc, trong Workshop này bạn sẽ tự tay thi�
 | **3** | **5.5** | **Amazon RDS PostgreSQL 16** | `exammaker-dev-db-subnets`, `exammaker-dev-pg` (`db.t4g.micro`, `20 GiB gp3`, Single-AZ, Private Subnets) | Phụ thuộc VPC, Private Subnets & `aem-rds-sg` (**5.3**) |
 | **4** | **5.6** | **Amazon SQS & Dead-Letter Queue** | `exammaker-dev-ai-jobs-dlq` & `exammaker-dev-ai-jobs` (`Visibility = 300s`, `Long Polling = 20s`, `maxReceiveCount = 3`) | Cần tạo DLQ trước Main Queue; cấp URL cho SSM |
 | **5** | **5.7** | **Amazon Cognito & 3 RBAC Groups** | User Pool `exammaker-dev-users`, Public SPA Client `exammaker-dev-spa` (PKCE), 3 groups (`admin`, `head`, `teacher`) | Cấp `UserPoolId` & `ClientId` cho SSM và Frontend |
-| **6** | **5.8** | **SSM Parameter Store** | **34 tham số** (`32` dưới `/exammaker/dev/*` + `2` dưới `/exammaker-ops/dev/*`) ở Tier `Standard` (\$0) | Phụ thuộc Endpoint/ID từ **5.4, 5.5, 5.6, 5.7** |
+| **6** | **5.8** | **SSM Parameter Store** | **33 tham số chuẩn hóa** (`31` dưới `/exammaker/dev/*` + `2` dưới `/exammaker-ops/dev/*`) ở Tier `Standard` (\$0) | Phụ thuộc Endpoint/ID từ **5.4, 5.5, 5.6, 5.7** |
 | **7** | **5.9** | **EC2, EBS, Elastic IP & SSM Runtime** | `aem-exammaker-ec2` (`t4g.small`, `30 GiB gp3` mã hóa), `aem-exammaker-eip` (`<ELASTIC_IP>`), SSM Managed Node `Online` | Phụ thuộc Public Subnet & SG (**5.3**), IAM Role (**5.4**), SSM Params (**5.8**) |
 | **8** | **5.10** | **Domain HTTPS (Nginx) & CI/CD** | DNS `app.<your-domain>` → EIP, Nginx + Certbot HTTPS trên EC2, GitHub Actions deploy qua S3 & SSM Run Command | Phụ thuộc OIDC/S3 (**5.4**), Cognito Callback (**5.7**), EC2/SSM (**5.9**) |
 | **9** | **5.11** | **CloudWatch & Amazon SNS** | SNS `exammaker-dev-alerts`, Log Group `/exammaker/dev/app` (7 ngày), 4 Metric Filters, **10/10 Standard Alarms** | Phụ thuộc metrics/logs từ RDS (**5.5**), SQS (**5.6**), EC2 (**5.9**), App (**5.10**) |

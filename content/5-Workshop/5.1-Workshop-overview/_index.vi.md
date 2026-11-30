@@ -12,7 +12,7 @@ pre : " <b> 5.1. </b> "
 
 Dự án kết hợp **Next.js, ASP.NET Core .NET 10 và PostgreSQL** cùng các dịch vụ AWS, kết nối liền mạch các bước sinh câu hỏi, ngân hàng câu hỏi tái sử dụng, ghép đề, duyệt chéo và xuất đề trong khi vẫn giữ quyền quyết định học thuật thuộc về con người.
 
-Bài Workshop này giải thích chi tiết kiến trúc và quy trình triển khai trong chương trình FCJ/FCAJ, dựa trên [mã nguồn commit `6acd772`](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6) và sơ đồ kiến trúc chính thức của nhóm.
+Bài Workshop này giải thích chi tiết kiến trúc và quy trình triển khai trong chương trình FCJ/FCAJ, dựa trên [mã nguồn commit `9d96699`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a) và sơ đồ kiến trúc chính thức của nhóm.
 
 ---
 
@@ -22,7 +22,7 @@ Sau khi hoàn thành các phần thực hành từ `5.3` đến `5.12`, người
 - Thiết lập hạ tầng mạng VPC tách biệt Public/Private Subnets và Security Groups theo nguyên tắc quyền tối thiểu mà không tốn chi phí NAT Gateway.
 - Giải thích cách static frontend, .NET 10 API và .NET 10 Worker vận hành cùng nhau trên một máy chủ EC2 `t4g.small` quản trị hoàn toàn qua SSM Session Manager (không mở cổng 22 SSH).
 - Phân biệt rõ lưu lượng truy cập web HTTPS (Nginx), luồng xử lý AI bất đồng bộ (SQS + DLQ + Amazon Bedrock) và luồng triển khai CI/CD không khóa tĩnh (GitHub OIDC → S3 → SSM Run Command → EC2).
-- Trình bày vai trò của Amazon Cognito (PKCE + 3 nhóm RBAC), RDS PostgreSQL 16 Private và 34 tham số SSM Parameter Store.
+- Trình bày vai trò của Amazon Cognito (PKCE + 3 nhóm RBAC), RDS PostgreSQL 16 Private và 33 tham số chuẩn hóa trên SSM Parameter Store (`31` dưới `/exammaker/dev/*` + `2` dưới `/exammaker-ops/dev/*`).
 - Kiểm tra nhật ký CloudWatch Logs, 10 CloudWatch Alarms, cảnh báo SNS và hạn mức ngân sách AWS Budgets (\$200/Quý).
 
 ---
@@ -42,7 +42,7 @@ Toàn bộ hạ tầng đặt tại **`ap-southeast-1` (Singapore)**. Máy chủ
 | **Amazon RDS PostgreSQL 16** | Lưu người dùng, danh mục, câu hỏi, phiên bản đề thi, snapshot, job và audit log (`exammaker-dev-pg`, `db.t4g.micro`, Single-AZ, Private Subnets). | **Mục 5.5** |
 | **Amazon SQS & Dead-Letter Queue** | Tách tác vụ sinh câu hỏi AI ra khỏi HTTP request (`exammaker-dev-ai-jobs` & `exammaker-dev-ai-jobs-dlq`, Visibility 300s, Long Polling 20s). | **Mục 5.6** |
 | **Amazon Cognito** | Cung cấp đăng nhập Authorization Code + PKCE (`exammaker-dev-users`, App Client `exammaker-dev-spa`, 3 nhóm `admin`, `head`, `teacher`, tắt self-registration). | **Mục 5.7** |
-| **SSM Parameter Store & AWS KMS** | Quản trị tập trung 34 tham số cấu hình (`/exammaker/dev/*`) và bí mật vận hành (`/exammaker-ops/dev/*`) mã hóa KMS ở phân tầng Standard (\$0). | **Mục 5.8** |
+| **SSM Parameter Store & AWS KMS** | Quản trị tập trung 33 tham số chuẩn hóa (`31` tham số ứng dụng dưới `/exammaker/dev/*` + `2` bí mật vận hành dưới `/exammaker-ops/dev/*`) mã hóa KMS ở phân tầng Standard (\$0). | **Mục 5.8** |
 | **EC2 `t4g.small`, EBS `gp3`, Elastic IP & SSM** | Chạy Nginx, static frontend, .NET API và .NET Worker trên `aem-exammaker-ec2` (`30 GiB gp3`), quản trị qua SSM Fleet Manager / Session Manager. | **Mục 5.9** |
 | **Nginx HTTPS Delivery & GitHub Actions CI/CD** | Phục vụ Next.js static export, reverse proxy `/api/*`, tự động deploy qua `GitHub Actions → S3 → SSM Run Command → EC2` kèm rollback 5 bản. | **Mục 5.10** |
 | **CloudWatch Logs, Metrics, 10 Alarms & SNS** | Thu thập log `/exammaker/dev/app` (7 ngày), trích xuất 4 Metric Filters, đánh giá 10 Standard Alarms và gửi email qua `exammaker-dev-alerts`. | **Mục 5.11** |
@@ -92,7 +92,7 @@ Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT 
 | **Hạn mức AWS credit** | | | **200.00** |
 | **Phần còn lại so với hạn mức** | | | **43.70** |
 
-  - **Kịch bản chạy EC2 và RDS 24/7 (730 giờ/tháng):** Chi phí EC2 tăng thêm khoảng **\$10.60** và RDS tăng thêm **\$10.00**, nâng tổng dự toán 2 tháng lên **\$176.90** (đã gồm dự phòng \$45.00), vẫn còn dư **\$23.10** dưới trần **\$200.00**. Kết hợp hạn ngạch ứng dụng (10 lượt/người/ngày, tối đa 10 câu/lượt), trần token (100.000 token/người/ngày, 500.000 token/ngày toàn hệ thống), AWS Budgets (`50%`, `80%`, `100%`, `Forecasted 80%`) và quy trình dọn dẹp triệt để (Mục 5.14).
+  - **Kịch bản chạy EC2 và RDS 24/7 (730 giờ/tháng):** Chi phí EC2 tăng thêm khoảng **\$10.60** và RDS tăng thêm **\$10.00**, nâng tổng dự toán 2 tháng lên **\$176.90** (đã gồm dự phòng \$45.00), vẫn còn dư **\$23.10** dưới trần **\$200.00**. Kết hợp hạn ngạch ứng dụng (10 lượt/người/ngày, tối đa 10 câu/lượt), trần token (100.000 token/người/ngày, 500.000 token/ngày toàn hệ thống), AWS Budgets (`Quarterly` \$200.00 — do AWS Budgets chỉ hỗ trợ các chu kỳ chuẩn `Daily`/`Monthly`/`Quarterly`/`Annually` mà không có chu kỳ 2 tháng, nên chọn `Quarterly` để bao trọn toàn bộ 2 tháng phát triển & demo trong một chu kỳ ngân sách duy nhất) và quy trình dọn dẹp triệt để (Mục 5.14).
 
 ---
 
@@ -100,8 +100,8 @@ Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT 
 
 Workshop tập trung vào quy trình soạn thảo, duyệt và xuất đề thi trên AWS. Tổ chức thi trực tuyến, nộp bài học sinh và chấm điểm tự động nằm ngoài phạm vi bài này.
 
-- [Ngữ cảnh dự án: phạm vi, quy trình và kiến trúc](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/context.md)
-- [AWS Runbook: mạng, EC2, RDS, DNS và HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-runbook.md)
-- [Frontend CI/CD qua S3, SSM và EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/aws-o7-frontend-cicd.md)
-- [Worker sinh câu hỏi, lọc trùng và thẩm định đáp án](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs)
-- [Quy trình duyệt câu hỏi](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a6-question-workflow.md) và [phiên bản đề thi, snapshot & công bố](https://github.com/flwndyy/new-ai-exam-maker/blob/6acd772e1a2206689afb78286a713ed7711c39e6/docs/a7-exam-workflow.md)
+- [Ngữ cảnh dự án: phạm vi, quy trình và kiến trúc](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/context.md)
+- [AWS Runbook: mạng, EC2, RDS, DNS và HTTPS](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-runbook.md)
+- [Frontend CI/CD qua S3, SSM và EC2](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/aws-o7-frontend-cicd.md)
+- [Worker sinh câu hỏi, lọc trùng và thẩm định đáp án](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/backend/src/ExamMaker.Application/Ai/Worker/AiJobProcessor.cs)
+- [Quy trình duyệt câu hỏi](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a6-question-workflow.md) và [phiên bản đề thi, snapshot & công bố](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/a7-exam-workflow.md)

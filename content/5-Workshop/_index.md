@@ -9,7 +9,7 @@ pre: " <b> 5. </b> "
 
 #### Overview
 
-In this workshop, we architect, provision, validate, and tear down the end-to-end cloud infrastructure on **AWS (`ap-southeast-1` — Singapore)** for **AI Exam Maker** — an AI-assisted question bank and exam authoring platform — aligned with the **AWS Well-Architected Framework** (Least Privilege IAM, zero NAT Gateways, no open SSH port 22, zero long-lived Access Keys) within a **$200.00/Quarterly** budget ceiling.
+In this workshop, we architect, provision, validate, and tear down the end-to-end cloud infrastructure on **AWS (`ap-southeast-1` — Singapore)** for **AI Exam Maker** — an AI-assisted question bank and exam authoring platform — aligned with the **AWS Well-Architected Framework** (Least Privilege IAM, zero NAT Gateways, no open SSH port 22, zero long-lived Access Keys on EC2 or in CI/CD) within a **$200.00/Quarterly** budget ceiling.
 
 All hands-on implementation sections from **`5.3` through `5.12`** are deduplicated and ordered strictly by **AWS resource dependencies** (starting from foundational VPC networking and Security Groups, IAM/OIDC & S3 artifact storage, RDS PostgreSQL, SQS queues, Cognito authentication, SSM Parameter Store configuration, EC2/SSM runtime, Domain HTTPS & CI/CD delivery, to CloudWatch/SNS observability and AWS Budgets cost guardrails).
 
@@ -33,5 +33,5 @@ All hands-on implementation sections from **`5.3` through `5.12`** are deduplica
 10. [5.10. Domain, HTTPS Delivery (Nginx) & GitHub Actions CI/CD](5.10-Domain-And-CICD/)
 11. [5.11. Amazon SNS Alerts & CloudWatch Monitoring Setup](5.11-CloudWatch-And-SNS/)
 12. [5.12. Cost Control with AWS Budgets (\$200/Quarter)](5.12-AWS-Budgets/)
-13. [5.13. Testing, Validation & Live Demo](5.13-Testing-And-Demo/)
+13. [5.13. Testing, Validation & Operational Evidence](5.13-Testing-And-Demo/)
 14. [5.14. Clean up](5.14-Cleanup/)

@@ -6,11 +6,11 @@ chapter : false
 pre : " <b> 5.11. </b> "
 ---
 
-With the infrastructure (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) and application services (**API & Worker `5.10`**) running and streaming telemetry, we now configure a proactive monitoring and alerting stack (budgeted at **\$1.50/month** or **\$3.00/2 months** in `context.md` for logs, custom metrics, and alarms): an SNS Topic (`exammaker-dev-alerts`), a 7-day CloudWatch Log Group (`/exammaker/dev/app`) with 4 Metric Filters, and **10/10 Standard CloudWatch Alarms**.
+With the infrastructure (**RDS `5.5`**, **SQS `5.6`**, **EC2 & EBS `5.9`**) and application services (**API & Worker `5.10`**) running, we now configure the proactive monitoring and alerting stack per [`docs/runbooks/cloudwatch.md`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/docs/runbooks/cloudwatch.md) (budgeted at **\$1.50/month** or **\$3.00/2 months** in `context.md` §6 for logs, metrics, and alarms): an SNS Topic (`exammaker-dev-alerts`), a 7-day CloudWatch Log Group (`/exammaker/dev/app`) with 4 **Serilog**-aligned Metric Filters, and **10/10 Standard CloudWatch Alarms**.
 
 {{% notice info %}}
 **Why Section `5.11` Is Ordered After `5.4 (IAM)`, `5.5 (RDS)`, `5.6 (SQS)`, `5.9 (EC2)`, and `5.10 (CI/CD App)`:**
-Application processes on EC2 require `logs:CreateLogStream` and `logs:PutLogEvents` permissions from the `aem-exammaker-ec2-role` Instance Profile (**Section 5.4**) to ship logs to `/exammaker/dev/app`. Furthermore, the 10 CloudWatch Alarms bind directly to the `DBInstanceIdentifier` of RDS (`exammaker-dev-pg`), `QueueName` of SQS (`exammaker-dev-ai-jobs` & `dlq`), `InstanceId` / `VolumeId` of EC2 & EBS, and the 4 Custom Metrics extracted from `/exammaker/dev/app`.
+Application processes on EC2 require `logs:CreateLogStream`, `logs:PutLogEvents`, and `cloudwatch:PutMetricData` permissions from the `aem-exammaker-ec2-role` Instance Profile (**Section 5.4**) to stream logs to `/exammaker/dev/app` and metrics to `ExamMaker/Dev`. In addition, the 10 CloudWatch Alarms bind directly to the `DBInstanceIdentifier` of RDS (`exammaker-dev-pg`), `QueueName` of SQS (`exammaker-dev-ai-jobs` & `dlq`), `InstanceId` / `VolumeId` of EC2 & EBS, and the 4 Custom Metrics extracted from `/exammaker/dev/app`.
 {{% /notice %}}
 
 ---
@@ -38,21 +38,45 @@ Application processes on EC2 require `logs:CreateLogStream` and `logs:PutLogEven
 
 ---
 
-### 2. Create 7-Day Log Group, Ship Logs from EC2 & Configure 4 Metric Filters
+### 2. Create 7-Day Log Group, Serilog Log Pipeline from EC2 & 4 Metric Filters
 
 #### Step 1: Create `/exammaker/dev/app` Log Group with 7-Day Retention
 
 1. Open **Amazon CloudWatch → Logs → Log groups → Create log group**.
 2. Configure:
-  * *Log group name:* `/exammaker/dev/app`
-  * *Retention setting:* `1 week (7 days)` _(prevents long-term log accumulation costs)_
+  * *Log group name:* `/exammaker/dev/app` (matching SSM parameter `/exammaker/dev/CloudWatch/LogGroupName`)
+  * *Retention setting:* `1 week (7 days)` _(keeps log storage below the 5 GB free tier cap)_
   * *Log class:* `Standard`
 
 ![Create CloudWatch Log Group /exammaker/dev/app with 7-day retention](/images/5-Workshop/5.6-CloudWatch-And-SNS/14.png)
 
-#### Step 2: Log Ingestion from EC2 to `/exammaker/dev/app`
+#### Step 2: Serilog Console Output & CloudWatch Agent Forwarding on EC2
 
-On `aem-exammaker-ec2` (Amazon Linux 2023), the `exammaker-api.service` and `exammaker-worker.service` systemd units emit structured operational logs that are forwarded to `/exammaker/dev/app` using the `logs:CreateLogStream` and `logs:PutLogEvents` permissions granted to `aem-exammaker-ec2-role` in **Section 5.4**:
+In `ExamMaker.Api/Program.cs` and `ExamMaker.Worker/Program.cs`, both hosts configure **`Serilog.Sinks.Console()`** alongside **`app.UseSerilogRequestLogging()`**:
+- **API Layer (`exammaker-api.service`):** Emits request completion lines (`"HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed} ms"`) and error/fatal lines prefixed with `[HH:mm:ss ERR]` / `[HH:mm:ss FTL]`.
+- **Worker Layer (`exammaker-worker.service`):**
+  - `AiJobConsumerService` emits a heartbeat log line every 60 seconds: `"AI worker heartbeat."` (in parallel with direct `cloudwatch:PutMetricData` permission into `ExamMaker/Dev`).
+  - `AiJobRecoveryService` logs lease recovery events whenever stuck jobs are reclaimed: `"Recovered AI jobs with expired leases: ..."`.
+- **Forwarding to `/exammaker/dev/app`:** Standard output from the two systemd units is written to `/var/log/exammaker/api.log` and `/var/log/exammaker/worker.log` (via systemd/rsyslog `StandardOutput=append:`) so the **CloudWatch Agent** on EC2 streams them continuously into `/exammaker/dev/app`:
+
+```json
+{
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/var/log/exammaker/*.log",
+            "log_group_name": "/exammaker/dev/app",
+            "log_stream_name": "{instance_id}/{file_name}",
+            "retention_in_days": 7
+          }
+        ]
+      }
+    }
+  }
+}
+```
 
 ```bash
 # Install and start the CloudWatch Agent on EC2 via SSM Session Manager
@@ -62,16 +86,16 @@ sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
   -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
 ```
 
-#### Step 3: Create 4 Metric Filters Under Namespace `ExamMaker/Dev`
+#### Step 3: Create 4 Serilog-Aligned Metric Filters Under Namespace `ExamMaker/Dev`
 
-Inside `/exammaker/dev/app`, open **Metric filters → Create metric filter** to publish 4 operational metrics into namespace `ExamMaker/Dev` (`Unit = Count`):
+Inside `/exammaker/dev/app`, configure the **4 Metric Filters** (or run [`./infra/cloudwatch/setup-cloudwatch.sh`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/cloudwatch/setup-cloudwatch.sh)) to publish 4 operational metrics into namespace `ExamMaker/Dev` (`Metric value = 1`, `Unit = Count`):
 
-| Metric Filter Name | Filter Pattern | Metric Name (`ExamMaker/Dev`) | Metric Value | Default Value | Operational Purpose |
-| :--- | :--- | :--- | :---: | :---: | :--- |
-| **`exammaker-dev-api-5xx-filter`** | `"HTTP_5XX"` *(or `{ $.StatusCode >= 500 }`)* | `Api5xxCount` | `1` | `0` | Counts HTTP 5xx server errors emitted by the `.NET 10 API` |
-| **`exammaker-dev-worker-heartbeat-filter`** | `"WORKER_HEARTBEAT"` | `WorkerHeartbeat` | `1` | `0` | Periodic heartbeat verifying the `.NET 10 Worker` is alive |
-| **`exammaker-dev-worker-stuck-jobs-filter`** | `"STUCK_RUNNING_JOB"` | `StuckRunningJobs` | `1` | `0` | Detects AI jobs stuck in `Running` state past lease expiration |
-| **`exammaker-dev-worker-errors-filter`** | `"WORKER_ERROR"` | `WorkerErrorCount` | `1` | `0` | Counts Worker exceptions during Bedrock, SQS, or RDS calls |
+| Metric Filter Name | Filter Pattern (Matching Serilog Console & JSON) | Target Metric (`ExamMaker/Dev`) | Operational Purpose |
+| :--- | :--- | :--- | :--- |
+| **`exammaker-dev-api-5xx-filter`** | `?"responded 500" ?"responded 501" ?"responded 502" ?"responded 503" ?"responded 504" ?"\"StatusCode\":5"` | `Api5xxCount` | Counts HTTP `5xx` responses logged by `UseSerilogRequestLogging()` |
+| **`exammaker-dev-worker-heartbeat-filter`** | `?"AI worker heartbeat" ?"WorkerHeartbeat" ?"worker_heartbeat"` | `WorkerHeartbeat` | Tracks periodic worker liveness from `AiJobConsumerService` (`"AI worker heartbeat."`) |
+| **`exammaker-dev-worker-stuck-jobs-filter`** | `?"expired leases" ?"StuckRunningJob" ?"LeaseExpired" ?"stuck_running_job"` | `StuckRunningJobs` | Triggers when `AiJobRecovery` reclaims `Running` jobs with expired leases |
+| **`exammaker-dev-worker-errors-filter`** | `?" ERR]" ?" FTL]" ?"[ERR]" ?"[FTL]" ?"\"Level\":\"Error\"" ?"\"Level\":\"Fatal\""` | `WorkerErrorCount` | Counts `[HH:mm:ss ERR]` / `[HH:mm:ss FTL]` error lines from Worker and API |
 
 ![Configure CloudWatch Metric Filters in namespace ExamMaker/Dev](/images/5-Workshop/5.6-CloudWatch-And-SNS/14.2.png)
 
@@ -81,34 +105,48 @@ Inside `/exammaker/dev/app`, open **Metric filters → Create metric filter** to
 
 #### Complete Set of 10/10 Standard CloudWatch Alarms (`Period = 300s`)
 
-All 10 alarms route notifications to the `exammaker-dev-alerts` SNS Topic. Pay special attention to **`Treat missing data`**:
-- For **`exammaker-dev-worker-heartbeat`**, set **`Treat missing data = breaching`** (if the Worker crashes and stops logging altogether, missing heartbeat datapoints over 5 minutes must trigger `ALARM`).
-- For error-counting alarms (`Api5xxCount`, `WorkerErrorCount`, `StuckRunningJobs`), set **`Treat missing data = notBreaching`** so that during healthy operation (zero error logs emitted), the alarms remain in `OK` state rather than getting stuck in `INSUFFICIENT_DATA`.
+All 10 alarms use Standard Resolution (`Period = 300s`) and route notifications to the `exammaker-dev-alerts` SNS Topic:
 
 | # | Alarm Name | Namespace & Dimension | Threshold Condition (`Period = 300s`) | Statistic | Treat Missing Data |
 | :---: | :--- | :--- | :--- | :---: | :---: |
-| **1** | `exammaker-dev-worker-heartbeat` | `ExamMaker/Dev` | `WorkerHeartbeat < 1` over 5 minutes (`1/1` datapoint) | `Sum` | **`breaching`** |
-| **2** | `exammaker-dev-worker-errors` | `ExamMaker/Dev` | `WorkerErrorCount >= 3` errors over 5 minutes | `Sum` | `notBreaching` |
-| **3** | `exammaker-dev-api-5xx` | `ExamMaker/Dev` | `Api5xxCount >= 5` HTTP 5xx responses over 5 minutes | `Sum` | `notBreaching` |
-| **4** | `exammaker-dev-worker-stuck-jobs` | `ExamMaker/Dev` | `StuckRunningJobs > 0` stuck jobs over 5 minutes | `Sum` | `notBreaching` |
-| **5** | `exammaker-dev-ec2-cpu-high` | `AWS/EC2` (`InstanceId = <EC2_INSTANCE_ID>`) | `CPUUtilization > 80%` for 10 minutes (`2/2` datapoints) | `Average` | `notBreaching` |
-| **6** | `exammaker-dev-ebs-stalled-io` | `AWS/EBS` (`VolumeId = <EBS_VOLUME_ID>`) | `VolumeStalledIOCheck > 0` on the root EBS volume | `Maximum` | `notBreaching` |
-| **7** | `exammaker-dev-rds-connections-high` | `AWS/RDS` (`DBInstanceIdentifier = exammaker-dev-pg`) | `DatabaseConnections > 50` concurrent connections | `Average` | `notBreaching` |
-| **8** | `exammaker-dev-rds-storage-low` | `AWS/RDS` (`DBInstanceIdentifier = exammaker-dev-pg`) | `FreeStorageSpace < 2,147,483,648` bytes (`2 GB`) | `Minimum` | `notBreaching` |
-| **9** | `exammaker-dev-sqs-dlq-depth` | `AWS/SQS` (`QueueName = exammaker-dev-ai-jobs-dlq`) | `ApproximateNumberOfMessagesVisible > 0` messages in DLQ | `Maximum` | `notBreaching` |
-| **10** | `exammaker-dev-sqs-oldest-msg` | `AWS/SQS` (`QueueName = exammaker-dev-ai-jobs`) | `ApproximateAgeOfOldestMessage > 600` seconds (10 minutes) | `Maximum` | `notBreaching` |
+| **1** | `exammaker-dev-sqs-dlq-depth` | `AWS/SQS` (`QueueName = exammaker-dev-ai-jobs-dlq`) | `ApproximateNumberOfMessagesVisible > 0` (1 period of 5m) | `Maximum` | `notBreaching` |
+| **2** | `exammaker-dev-api-5xx` | `ExamMaker/Dev` | `Api5xxCount >= 5` HTTP 5xx responses over 5 minutes | `Sum` | `notBreaching` |
+| **3** | `exammaker-dev-worker-heartbeat` | `ExamMaker/Dev` | `WorkerHeartbeat < 1` over 5 minutes | `Sum` | **`breaching`** *(or `notBreaching` for night stops)* |
+| **4** | `exammaker-dev-sqs-oldest-msg` | `AWS/SQS` (`QueueName = exammaker-dev-ai-jobs`) | `ApproximateAgeOfOldestMessage > 600` seconds (10 minutes) | `Maximum` | `notBreaching` |
+| **5** | `exammaker-dev-worker-stuck-jobs` | `ExamMaker/Dev` | `StuckRunningJobs > 0` stuck jobs past lease timeout | `Maximum` | `notBreaching` |
+| **6** | `exammaker-dev-worker-errors` | `ExamMaker/Dev` | `WorkerErrorCount >= 3` errors over 5 minutes | `Sum` | `notBreaching` |
+| **7** | `exammaker-dev-ec2-cpu-high` | `AWS/EC2` (`InstanceId = <EC2_INSTANCE_ID>`) | `CPUUtilization > 80%` for 10 minutes (`2 x 5m`) | `Average` | `notBreaching` |
+| **8** | `exammaker-dev-ebs-stalled-io` | `AWS/EBS` (`VolumeId = <EBS_VOLUME_ID>`) | `VolumeStalledIOCheck > 0` on the root `gp3` EBS volume | `Maximum` | `notBreaching` |
+| **9** | `exammaker-dev-rds-storage-low` | `AWS/RDS` (`DBInstanceIdentifier = exammaker-dev-pg`) | `FreeStorageSpace < 2,147,483,648` bytes (`2 GB`) | `Minimum` | `notBreaching` |
+| **10** | `exammaker-dev-rds-connections-high` | `AWS/RDS` (`DBInstanceIdentifier = exammaker-dev-pg`) | `DatabaseConnections > 50` concurrent connections | `Average` | `notBreaching` |
+
+{{% notice info %}}
+**Handling `exammaker-dev-worker-heartbeat` During Planned Nighttime EC2 Stops (23:00–07:00):**
+- Per `docs/context.md` §10 (*"missing heartbeat → alert"*), `exammaker-dev-worker-heartbeat` defaults to `TreatMissingData = breaching`. When EC2 is stopped at 23:00 under the 16-hour/day operating schedule, CloudWatch sends **only one state-transition email** (`OK → ALARM`) and does not repeat notifications every 5 minutes overnight.
+- To suppress even that single state-transition email during planned overnight shutdowns, operators can either:
+  1. Temporarily disable the alarm action before stopping EC2 and re-enable it in the morning:
+     ```bash
+     aws cloudwatch disable-alarm-actions --region ap-southeast-1 --alarm-names exammaker-dev-worker-heartbeat
+     # After starting EC2 in the morning (07:00):
+     aws cloudwatch enable-alarm-actions --region ap-southeast-1 --alarm-names exammaker-dev-worker-heartbeat
+     ```
+  2. Or run `HEARTBEAT_TREAT_MISSING=notBreaching ./infra/cloudwatch/setup-cloudwatch.sh` during development phases with frequent instance stops.
+{{% /notice %}}
 
 ![Verify all 10/10 CloudWatch Alarms in OK state](/images/5-Workshop/5.6-CloudWatch-And-SNS/15.png)
 
 ---
 
-### 4. Verification via AWS CLI
+### 4. Automated 15-Check Verification via AWS CLI
 
 ```bash
-# Run the automated verification script for SNS, Log Group, 4 Metric Filters & 10 Alarms
+# Run the idempotent setup script (reconciles Log Group, 4 Metric Filters, SNS & 10 Alarms)
+./infra/cloudwatch/setup-cloudwatch.sh
+
+# Run the automated 15-check verification script
 ./infra/cloudwatch/verify-cloudwatch.sh
 
-# Or inspect all 10 CloudWatch Alarms directly
+# Inspect the 10 CloudWatch Alarms table
 aws cloudwatch describe-alarms \
   --alarm-name-prefix exammaker-dev- \
   --region ap-southeast-1 \
@@ -118,6 +156,5 @@ aws cloudwatch describe-alarms \
 
 {{% notice tip %}}
 **Operational Excellence & Observability Cost Control:**
-- Enforcing **7-day log retention** on `/exammaker/dev/app` and provisioning **10/10 Standard Alarms** (`Period = 300s`) keeps total CloudWatch costs (logs, custom metrics, and alarms) within the **\$1.50/month (\$3.00/2 months)** budget allowance defined in `context.md`.
-- Explicitly pairing `TreatMissingData = breaching` on the `WorkerHeartbeat` alarm with `notBreaching` on error-count alarms prevents false `INSUFFICIENT_DATA` states while guaranteeing immediate alerting if the Worker process dies.
+- Enforcing **7-day log retention** on `/exammaker/dev/app` and capping alarms at **10/10 Standard Alarms** (`Period = 300s`, `0` High-Resolution Alarms, `0` Composite Alarms) maximizes AWS Free Tier allowances and keeps total CloudWatch costs well within the **\$1.50/month (\$3.00/2 months)** estimate in `context.md`.
 {{% /notice %}}

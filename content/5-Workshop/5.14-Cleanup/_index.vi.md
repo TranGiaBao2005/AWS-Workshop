@@ -92,7 +92,7 @@ AWS thu phí **\$0.005/giờ (~\$3.65/tháng)** đối với mọi địa chỉ 
    - **Amazon CloudWatch & SNS (Mục 5.11):** xóa 10 Alarms `exammaker-dev-*`, xóa Log Group `/exammaker/dev/app` (kèm 4 Metric Filters) và xóa SNS Topic `exammaker-dev-alerts`.
    - **Amazon SQS (Mục 5.6):** xóa 2 hàng đợi `exammaker-dev-ai-jobs` và `exammaker-dev-ai-jobs-dlq`.
    - **Amazon Cognito (Mục 5.7):** xóa Cognito Domain prefix `exammaker-dev-<unique-prefix>`, sau đó xóa User Pool `exammaker-dev-users` (`ap-southeast-1_<POOL_ID>`).
-   - **AWS Systems Manager Parameter Store (Mục 5.8):** xóa toàn bộ 32 tham số dưới `/exammaker/dev/*` và 2 tham số dưới `/exammaker-ops/dev/*`.
+   - **AWS Systems Manager Parameter Store (Mục 5.8):** xóa toàn bộ 31 tham số dưới `/exammaker/dev/*` và 2 tham số dưới `/exammaker-ops/dev/*` (tổng 33 tham số).
    - **AWS IAM & GitHub OIDC (Mục 5.4):** xóa 3 IAM Roles (`aem-exammaker-ec2-role`, `aem-github-backend-deploy-role`, `aem-github-frontend-deploy-role`) và xóa Identity Provider `token.actions.githubusercontent.com`.
    - **Amazon VPC (Mục 5.3):** sau khi EC2 và RDS đã xóa xong, vào **VPC → Your VPCs**, chọn **`aem-demo-vpc`** (`10.20.0.0/16`) → **Actions → Delete VPC** (hệ thống sẽ tự động gỡ kèm 3 Subnets `aem-public-a`, `aem-private-a`, `aem-private-b`, 2 Route Tables `aem-public-rt`, `aem-private-rt`, Internet Gateway `aem-demo-igw` và 2 Security Groups `aem-ec2-sg`, `aem-rds-sg`).
    - **AWS Budgets (Mục 5.12) & Kiểm tra Hóa đơn cuối cùng:** giữ lại (hoặc xóa) budget `exammaker-200usd-budget`, và sau 24 giờ mở **AWS Billing and Cost Management → Bills** để xác nhận không còn dịch vụ nào tiếp tục nhảy phí theo giờ.

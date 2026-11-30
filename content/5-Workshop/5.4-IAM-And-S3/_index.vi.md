@@ -6,18 +6,18 @@ chapter : false
 pre : " <b> 5.4. </b> "
 ---
 
-Trong phần này, chúng ta thiết lập nền tảng định danh bảo mật và kho lưu trữ gói cài đặt (Artifact Storage) trước khi khởi tạo máy chủ và ứng dụng: gồm **GitHub OIDC Identity Provider** (`token.actions.githubusercontent.com`), **3 IAM Roles** (`aem-*`) theo chuẩn **Least Privilege** (không dùng Access Key dài hạn, không mở SSH port 22) và **2 S3 Buckets riêng tư** (`aem-dev-backend-artifacts-<unique-suffix>` & `aem-dev-frontend-artifacts-<unique-suffix>`).
+Trong phần này, chúng ta thiết lập nền tảng định danh bảo mật và kho lưu trữ gói cài đặt (Artifact Storage) trước khi khởi tạo máy chủ và ứng dụng: gồm **GitHub OIDC Identity Provider** (`token.actions.githubusercontent.com`), **3 IAM Roles** (`aem-*`) theo chuẩn **Least Privilege** (không dùng Access Key dài hạn trên máy chủ EC2 và pipeline CI/CD, không mở SSH port 22), **2 S3 Buckets riêng tư** (`aem-dev-backend-artifacts-<unique-suffix>` & `aem-dev-frontend-artifacts-<unique-suffix>`), đồng thời kiểm chứng quyền gọi 2 inference profiles của **Amazon Bedrock**.
 
 {{% notice info %}}
 **Tại sao phải thiết lập IAM Roles & S3 Buckets ở mục `5.4`?**
-Máy chủ **EC2 (`5.9`)** cần gắn Instance Profile **`aem-exammaker-ec2-role`** ngay khi khởi tạo để kết nối với **SSM Fleet Manager**, đọc cấu hình từ **SSM Parameter Store (`5.8`)**, đẩy log lên **CloudWatch Logs (`5.11`)**, gọi **SQS (`5.6`) / Bedrock** và tải gói release từ **2 S3 Buckets** này. Đồng thời, tên bucket cũng cần có sẵn để khai báo vào SSM Parameter Store và pipeline CI/CD (`5.10`).
+Máy chủ **EC2 (`5.9`)** cần gắn Instance Profile **`aem-exammaker-ec2-role`** ngay khi khởi tạo để kết nối với **SSM Fleet Manager**, đọc cấu hình từ **SSM Parameter Store (`5.8`)**, đẩy log/metric lên **CloudWatch (`5.11`)**, gọi **SQS (`5.6`) / Bedrock** và tải gói release từ **2 S3 Buckets** này. Đồng thời, tên bucket cũng cần có sẵn để khai báo vào SSM Parameter Store và pipeline CI/CD (`5.10`).
 {{% /notice %}}
 
 ---
 
-### 1. Thiết lập GitHub OIDC Identity Provider (Zero Static Access Keys)
+### 1. Thiết lập GitHub OIDC Identity Provider (Zero Static Access Keys cho CI/CD)
 
-Để loại bỏ hoàn toàn việc lưu AWS Access Key / Secret Key tĩnh trên GitHub, chúng ta cấu hình liên kết danh tính **OpenID Connect (OIDC)** giữa GitHub Actions và AWS IAM:
+Để loại bỏ hoàn toàn việc lưu AWS Access Key / Secret Key dài hạn trên GitHub Actions (trong khi thao tác dựng hạ tầng ban đầu của người vận hành thực hiện qua AWS CloudShell hoặc phiên CLI quản trị ngắn hạn), chúng ta cấu hình liên kết danh tính **OpenID Connect (OIDC)** giữa GitHub Actions và AWS IAM:
 
 1. Mở **AWS IAM → Access management → Identity providers → Add provider**.
 2. Cấu hình thông số OIDC chuẩn của GitHub Actions:
@@ -38,37 +38,51 @@ Mở **AWS IAM → Roles** và lọc theo tiền tố `aem-` để khởi tạo 
 
 1. **`aem-exammaker-ec2-role`** *(Trusted entity: `AWS Service: ec2.amazonaws.com`)*:
    - Gắn AWS managed policy **`AmazonSSMManagedInstanceCore`** để vận hành máy chủ qua **SSM Session Manager & Run Command** mà không cần mở cổng 22 SSH.
-   - Gắn inline policy giới hạn quyền tối thiểu (Least Privilege):
-     - **SQS:** nhận, xóa và gia hạn visibility timeout cho message trên hàng đợi `exammaker-dev-ai-jobs`.
-     - **Amazon Bedrock:** gọi `bedrock:InvokeModel` trên các inference profiles được cấu hình (`Claude Haiku 4.5` & `Claude Sonnet 4.6`).
-     - **SSM Parameter Store & KMS:** chỉ đọc (`ssm:GetParametersByPath`, `ssm:GetParameters`, `ssm:GetParameter`) dưới nhánh ứng dụng `/exammaker/dev/*` (tuyệt đối không cấp quyền trên nhánh mật khẩu quản trị `/exammaker-ops/dev/*`) và `kms:Decrypt` cho các tham số `SecureString`.
-     - **S3 Artifact Read:** chỉ đọc (`s3:GetObject`, `s3:ListBucket`) từ 2 kho S3 Artifact Buckets của dự án.
-     - **CloudWatch Logs:** cấp quyền `logs:CreateLogGroup`, `logs:CreateLogStream`, `logs:PutLogEvents`, `logs:DescribeLogStreams` trên Log Group `/exammaker/dev/app` để tiến trình API, Worker và CloudWatch Agent đẩy log vận hành phục vụ 4 Metric Filters ở **Mục 5.11**.
+   - Gắn inline policy theo đúng mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/exammaker-ec2-policy.example.json):
+     - **SQS (`SqsJobQueue`):** chỉ cho phép `sqs:SendMessage`, `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility`, `sqs:GetQueueAttributes` trên ARN hàng đợi chính `exammaker-dev-ai-jobs` (không cấp quyền xóa/purge queue và không cấp quyền đọc DLQ).
+     - **Amazon Bedrock (`BedrockInferenceProfileInvocation` & `BedrockFoundationModelViaApprovedProfile`):** chỉ cấp `bedrock:InvokeModel` trên đúng **2 ARN inference profile đã duyệt** (`Claude Haiku 4.5` cho dev và `Claude Sonnet 4.6` cho demo), đồng thời statement cho phép gọi foundation model bắt buộc gắn điều kiện **`ArnEquals` trên `bedrock:InferenceProfileArn`** để chặn tuyệt đối việc gọi trực tiếp hoặc gọi sang các model Claude đắt tiền khác ngoài 2 profile đã chốt (`docs/context.md` §14).
+     - **Amazon Cognito (`CognitoAdminForConfiguredPool`):** cấp các quyền `cognito-idp:Admin*` và `ListUsers`/`ListGroups` giới hạn chặt vào đúng ARN của User Pool `exammaker-dev-users`.
+     - **SSM Parameter Store (`ReadConfiguredParameters`):** chỉ đọc (`ssm:GetParameter`, `ssm:GetParameters`, `ssm:GetParametersByPath`) dưới nhánh ứng dụng `/exammaker/dev` và `/exammaker/dev/*` (tuyệt đối không cấp quyền trên nhánh `/exammaker-ops/dev/*`).
+     - **CloudWatch Logs & Metrics (`WriteApplicationLogs` & `PublishApplicationMetrics`):** cấp quyền `logs:CreateLogStream`, `logs:DescribeLogStreams`, `logs:PutLogEvents` trên Log Group `/exammaker/dev/app` và `cloudwatch:PutMetricData` gắn điều kiện `StringEquals` khóa chặt `cloudwatch:namespace == "ExamMaker/Dev"`.
+     - **S3 Artifact Read (`ReadBackendReleaseArtifacts`):** chỉ đọc (`s3:GetObject`) trên gói release để tải về giải nén khi deploy.
 2. **`aem-github-backend-deploy-role`** *(Trusted entity: `Web identity: token.actions.githubusercontent.com`)*:
-   - Khóa chặt điều kiện Trust Policy vào repository của dự án và nhánh triển khai (`main`) để đẩy gói build `.NET 10` (`linux-arm64`) lên S3 bucket `aem-dev-backend-artifacts-<unique-suffix>` và kích hoạt triển khai tự động qua **SSM Run Command**.
+   - Khóa chặt điều kiện Trust Policy bằng **`StringEquals`** vào repository của dự án (theo định dạng **immutable subject**), nhánh `refs/heads/main` và đúng claim `"token.actions.githubusercontent.com:workflow": "Deploy backend"`.
 3. **`aem-github-frontend-deploy-role`** *(Trusted entity: `Web identity: token.actions.githubusercontent.com`)*:
-   - Khóa chặt điều kiện Trust Policy vào repository và nhánh triển khai (`main`) để tải gói build Next.js Static Export (`out/`) kèm mã kiểm tra SHA-256 lên S3 bucket `aem-dev-frontend-artifacts-<unique-suffix>` và kích hoạt **SSM Run Command** cập nhật symlink `current` cho Nginx trên EC2.
+   - Khóa chặt điều kiện Trust Policy bằng **`StringEquals`** vào repository của dự án (theo định dạng **immutable subject**), nhánh `refs/heads/main` và đúng claim `"token.actions.githubusercontent.com:workflow": "Deploy frontend"`.
 
-#### Mẫu Trust Policy JSON cho 2 GitHub OIDC Deploy Roles
+#### A. Mẫu Trust Policy JSON cho GitHub OIDC (Định dạng Immutable Subject & Khóa Workflow Claim)
 
-Khi tạo `aem-github-backend-deploy-role` và `aem-github-frontend-deploy-role`, sử dụng Trust Policy khóa chặt cả `aud` lẫn `sub` theo đúng repository và nhánh triển khai (thay `<AWS_ACCOUNT_ID>`, `<GITHUB_ORG>` và `<GITHUB_REPO>` bằng thông tin của bạn):
+{{% notice warning %}}
+**Lưu ý quan trọng về định dạng `sub` (Immutable Subject trên GitHub OIDC):**
+Repository sử dụng định dạng **immutable subject** của GitHub OIDC — claim `sub` chứa cả ID số bất biến của owner và repository (`repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main`), không chỉ chứa tên chữ như wizard mặc định của IAM Console (`repo:<owner>/<repo>:ref:refs/heads/main`). Nếu giữ nguyên JSON do wizard IAM sinh ra, GitHub Actions sẽ bị từ chối với lỗi `Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+{{% /notice %}}
+
+Trước khi gắn Trust Policy, kiểm tra prefix `sub` thực tế của repository bằng GitHub CLI:
+
+```bash
+gh api repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+# Ví dụ kết quả: repo:<owner>@<owner_id>/<repo>@<repo_id>
+```
+
+Dưới đây là mẫu Trust Policy chuẩn ([`infra/iam/github-actions-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-oidc-trust-policy.example.json) và [`github-actions-backend-oidc-trust-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-backend-oidc-trust-policy.example.json)) sử dụng **`StringEquals`** cho cả 4 claims (`aud`, `sub`, `workflow`, `ref`). Với `aem-github-backend-deploy-role`, chỉ cần đổi giá trị `"token.actions.githubusercontent.com:workflow"` thành `"Deploy backend"`:
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
+      "Sid": "GitHubActionsMainOnly",
       "Effect": "Allow",
       "Principal": {
-        "Federated": "arn:aws:iam::<AWS_ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"
+        "Federated": "arn:aws:iam::${AWS_ACCOUNT_ID}:oidc-provider/token.actions.githubusercontent.com"
       },
       "Action": "sts:AssumeRoleWithWebIdentity",
       "Condition": {
         "StringEquals": {
-          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
-        },
-        "StringLike": {
-          "token.actions.githubusercontent.com:sub": "repo:<GITHUB_ORG>/<GITHUB_REPO>:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:<GITHUB_ORG>@<OWNER_ID>/<GITHUB_REPO>@<REPO_ID>:ref:refs/heads/main",
+          "token.actions.githubusercontent.com:workflow": "Deploy frontend",
+          "token.actions.githubusercontent.com:ref": "refs/heads/main"
         }
       }
     }
@@ -76,36 +90,79 @@ Khi tạo `aem-github-backend-deploy-role` và `aem-github-frontend-deploy-role`
 }
 ```
 
-#### Mẫu Inline Permissions Policy cho `aem-exammaker-ec2-role`
+#### B. Mẫu Inline Permissions Policy cho `aem-exammaker-ec2-role` (Khóa chặt `bedrock:InferenceProfileArn`)
+
+Mẫu [`infra/iam/exammaker-ec2-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/exammaker-ec2-policy.example.json) tách riêng quyền gọi inference profile và quyền gọi foundation model đích kèm điều kiện `ArnEquals` trên `bedrock:InferenceProfileArn`:
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "SqsQueueConsume",
+      "Sid": "SqsJobQueue",
       "Effect": "Allow",
       "Action": [
-        "sqs:ReceiveMessage",
-        "sqs:DeleteMessage",
         "sqs:ChangeMessageVisibility",
-        "sqs:GetQueueAttributes"
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:ReceiveMessage",
+        "sqs:SendMessage"
       ],
-      "Resource": "arn:aws:sqs:ap-southeast-1:<AWS_ACCOUNT_ID>:exammaker-dev-ai-jobs"
+      "Resource": "${SQS_QUEUE_ARN}"
     },
     {
-      "Sid": "BedrockInvokeModels",
+      "Sid": "BedrockInferenceProfileInvocation",
       "Effect": "Allow",
       "Action": [
         "bedrock:InvokeModel"
       ],
       "Resource": [
-        "arn:aws:bedrock:*:<AWS_ACCOUNT_ID>:inference-profile/global.anthropic.claude-*",
-        "arn:aws:bedrock:*::foundation-model/anthropic.claude-*"
+        "${BEDROCK_HAIKU_INFERENCE_PROFILE_ARN}",
+        "${BEDROCK_SONNET_INFERENCE_PROFILE_ARN}"
       ]
     },
     {
-      "Sid": "SsmAppConfigReadOnly",
+      "Sid": "BedrockFoundationModelViaApprovedProfile",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel"
+      ],
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/${BEDROCK_HAIKU_FOUNDATION_MODEL_ID}",
+        "arn:aws:bedrock:*::foundation-model/${BEDROCK_SONNET_FOUNDATION_MODEL_ID}",
+        "arn:aws:bedrock:::foundation-model/${BEDROCK_HAIKU_FOUNDATION_MODEL_ID}",
+        "arn:aws:bedrock:::foundation-model/${BEDROCK_SONNET_FOUNDATION_MODEL_ID}"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "bedrock:InferenceProfileArn": [
+            "${BEDROCK_HAIKU_INFERENCE_PROFILE_ARN}",
+            "${BEDROCK_SONNET_INFERENCE_PROFILE_ARN}"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "CognitoAdminForConfiguredPool",
+      "Effect": "Allow",
+      "Action": [
+        "cognito-idp:AdminAddUserToGroup",
+        "cognito-idp:AdminCreateUser",
+        "cognito-idp:AdminDeleteUser",
+        "cognito-idp:AdminDisableUser",
+        "cognito-idp:AdminEnableUser",
+        "cognito-idp:AdminGetUser",
+        "cognito-idp:AdminListGroupsForUser",
+        "cognito-idp:AdminRemoveUserFromGroup",
+        "cognito-idp:AdminUpdateUserAttributes",
+        "cognito-idp:AdminUserGlobalSignOut",
+        "cognito-idp:ListGroups",
+        "cognito-idp:ListUsers"
+      ],
+      "Resource": "${COGNITO_USER_POOL_ARN}"
+    },
+    {
+      "Sid": "ReadConfiguredParameters",
       "Effect": "Allow",
       "Action": [
         "ssm:GetParameter",
@@ -113,79 +170,118 @@ Khi tạo `aem-github-backend-deploy-role` và `aem-github-frontend-deploy-role`
         "ssm:GetParametersByPath"
       ],
       "Resource": [
-        "arn:aws:ssm:ap-southeast-1:<AWS_ACCOUNT_ID>:parameter/exammaker/dev",
-        "arn:aws:ssm:ap-southeast-1:<AWS_ACCOUNT_ID>:parameter/exammaker/dev/*"
+        "${PARAMETER_ARN_PREFIX}",
+        "${PARAMETER_ARN_PREFIX}/*"
       ]
     },
     {
-      "Sid": "S3ReleaseArtifactsRead",
+      "Sid": "WriteApplicationLogs",
       "Effect": "Allow",
       "Action": [
-        "s3:GetObject",
-        "s3:ListBucket"
+        "logs:CreateLogStream",
+        "logs:DescribeLogStreams",
+        "logs:PutLogEvents"
       ],
       "Resource": [
-        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>",
-        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>/*",
-        "arn:aws:s3:::aem-dev-frontend-artifacts-<unique-suffix>",
-        "arn:aws:s3:::aem-dev-frontend-artifacts-<unique-suffix>/*"
+        "${CLOUDWATCH_LOG_GROUP_ARN}",
+        "${CLOUDWATCH_LOG_GROUP_ARN}:*"
       ]
     },
     {
-      "Sid": "CloudWatchAppLogWrite",
+      "Sid": "PublishApplicationMetrics",
       "Effect": "Allow",
-      "Action": [
-        "logs:CreateLogGroup",
-        "logs:CreateLogStream",
-        "logs:PutLogEvents",
-        "logs:DescribeLogStreams"
-      ],
-      "Resource": "arn:aws:logs:ap-southeast-1:<AWS_ACCOUNT_ID>:log-group:/exammaker/dev/app:*"
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "cloudwatch:namespace": "${CLOUDWATCH_METRIC_NAMESPACE}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadBackendReleaseArtifacts",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "${BACKEND_ARTIFACTS_OBJECT_ARN}"
     }
   ]
 }
 ```
 
-#### Mẫu Inline Permissions Policy cho GitHub OIDC Deploy Role
+#### C. Mẫu Inline Permissions Policy cho GitHub OIDC Deploy Roles
 
-Mỗi deploy role chỉ được phép tải gói phát hành lên đúng S3 bucket của mình và gửi lệnh `AWS-RunShellScript` tới máy chủ EC2 gắn tag `Name=aem-exammaker-ec2`:
+Policy của `aem-github-backend-deploy-role` ([`infra/iam/github-actions-backend-deploy-policy.example.json`](https://github.com/flwndyy/new-ai-exam-maker/blob/9d96699742b008daa1546ee4e8d4fd033068653a/infra/iam/github-actions-backend-deploy-policy.example.json)) giới hạn quyền S3 vào đúng tiền tố `backend/releases/*` và chỉ cho phép gửi lệnh SSM tới máy chủ EC2 có tag `Name=aem-exammaker-ec2`:
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "UploadReleaseArtifactToS3",
+      "Sid": "UploadBackendReleaseArtifacts",
       "Effect": "Allow",
       "Action": [
         "s3:PutObject",
-        "s3:GetObject",
-        "s3:ListBucket"
+        "s3:GetObject"
       ],
-      "Resource": [
-        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>",
-        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>/*"
-      ]
+      "Resource": "${BACKEND_ARTIFACTS_BUCKET_ARN}/backend/releases/*"
     },
     {
-      "Sid": "TriggerSsmRunCommandOnTargetEc2",
+      "Sid": "ListBackendReleaseBucket",
       "Effect": "Allow",
-      "Action": [
-        "ssm:SendCommand"
-      ],
+      "Action": "s3:ListBucket",
+      "Resource": "${BACKEND_ARTIFACTS_BUCKET_ARN}",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": "backend/releases/*"
+        }
+      }
+    },
+    {
+      "Sid": "ResolveTaggedEc2Instance",
+      "Effect": "Allow",
+      "Action": "ec2:DescribeInstances",
+      "Resource": "*"
+    },
+    {
+      "Sid": "SendSsmRunShellScriptToEc2",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
       "Resource": [
-        "arn:aws:ssm:ap-southeast-1::document/AWS-RunShellScript",
-        "arn:aws:ec2:ap-southeast-1:<AWS_ACCOUNT_ID>:instance/*"
+        "arn:aws:ssm:ap-southeast-1::document/AWS-RunShellScript"
       ]
     },
     {
-      "Sid": "ReadSsmCommandInvocationStatus",
+      "Sid": "SendSsmCommandToAppInstanceOnly",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": "arn:aws:ec2:ap-southeast-1:${AWS_ACCOUNT_ID}:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "ssm:resourceTag/Name": "aem-exammaker-ec2"
+        }
+      }
+    },
+    {
+      "Sid": "PollSsmCommandInvocation",
       "Effect": "Allow",
       "Action": [
         "ssm:GetCommandInvocation",
         "ssm:ListCommandInvocations"
       ],
       "Resource": "*"
+    },
+    {
+      "Sid": "OptionalPreMigrationRdsSnapshot",
+      "Effect": "Allow",
+      "Action": [
+        "rds:CreateDBSnapshot",
+        "rds:DescribeDBSnapshots",
+        "rds:DescribeDBInstances"
+      ],
+      "Resource": [
+        "${RDS_INSTANCE_ARN}",
+        "arn:aws:rds:ap-southeast-1:${AWS_ACCOUNT_ID}:snapshot:exammaker-dev-pre-mig-*"
+      ]
     }
   ]
 }
@@ -203,9 +299,9 @@ Mỗi deploy role chỉ được phép tải gói phát hành lên đúng S3 buc
 
 ### 3. Khởi tạo 2 S3 Artifact Buckets Riêng tư (Backend & Frontend)
 
-Hệ thống sử dụng 2 S3 Buckets riêng tư tại region **`ap-southeast-1`** để lưu trữ tập trung các gói phát hành có đánh phiên bản (hỗ trợ triển khai lặp lại và rollback tức thì). Vì tên S3 bucket là duy nhất trên toàn cầu, hãy thay `<unique-suffix>` bằng chuỗi hậu tố định danh riêng của bạn:
-* **`aem-dev-backend-artifacts-<unique-suffix>`**: Lưu trữ gói release của `.NET 10 API`, `.NET 10 Worker` và `EF Core migration bundle`.
-* **`aem-dev-frontend-artifacts-<unique-suffix>`**: Lưu trữ gói đóng gói bản build tĩnh của `Next.js` (`out/`).
+Hệ thống sử dụng 2 S3 Buckets riêng tư tại region **`ap-southeast-1`** để lưu trữ tập trung các gói phát hành có đánh phiên bản (hỗ trợ triển khai lặp lại và rollback tức thì). Vì tên S3 bucket là duy nhất trên toàn cầu, hãy thay `<unique-suffix>` bằng chuỗi hậu tố định danh riêng:
+* **`aem-dev-backend-artifacts-<unique-suffix>`**: Lưu trữ gói release của `.NET 10 API`, `.NET 10 Worker` và `EF Core migration bundle` dưới nhánh `backend/releases/*`.
+* **`aem-dev-frontend-artifacts-<unique-suffix>`**: Lưu trữ gói đóng gói bản build tĩnh của `Next.js` (`out/`) dưới nhánh `frontend/releases/*`.
 
 #### Bước 1: Tạo S3 Bucket tại `ap-southeast-1`
 
@@ -240,10 +336,48 @@ Trong giao diện **Amazon S3 → General purpose buckets**, xác nhận cả 2 
 
 ---
 
-### 4. Kiểm chứng bằng AWS CLI
+### 4. Kích hoạt & Gọi thử Amazon Bedrock Inference Profiles (`ap-southeast-1`)
+
+Do các model Claude 3 / 3.5 in-region cũ đã EOL tại `ap-southeast-1`, hệ thống sử dụng 2 cross-region inference profiles đang ở trạng thái **`ACTIVE`** trên **Amazon Bedrock**:
+- **Dev / Test model:** `global.anthropic.claude-haiku-4-5-20251001-v1:0` (Claude Haiku 4.5 — \$1.00/1M input tokens, \$5.00/1M output tokens, ~\$0.024/job).
+- **Demo model:** `global.anthropic.claude-sonnet-4-6` (Claude Sonnet 4.6 — \$3.00/1M input tokens, \$15.00/1M output tokens, ~\$0.072/job).
+
+1. Mở **Amazon Bedrock Console (`ap-southeast-1`) → Cross-region inference → Inference profiles**, xác nhận cả 2 profile `global.anthropic.claude-haiku-4-5-20251001-v1:0` và `global.anthropic.claude-sonnet-4-6` có trạng thái **`Active`** (đối với tài khoản gọi model Anthropic lần đầu trên Bedrock, mở mục **Model catalog** và gửi biểu mẫu đăng ký use-case một lần để kích hoạt).
+2. Kiểm tra trạng thái `ACTIVE` và gọi thử **Bedrock Converse API** trực tiếp từ AWS CLI:
 
 ```bash
-# Chạy script nghiệm thu tự động cho IAM Roles & S3 Artifact Bucket
+# 1. Xác nhận 2 inference profiles ở trạng thái ACTIVE tại ap-southeast-1
+aws bedrock list-inference-profiles \
+  --region ap-southeast-1 \
+  --query "inferenceProfileSummaries[?contains(inferenceProfileId, 'claude-haiku-4-5') || contains(inferenceProfileId, 'claude-sonnet-4-6')].{ProfileId:inferenceProfileId,Status:status,Type:type}" \
+  --output table
+
+# 2. Gọi thử Converse API (khớp với BedrockConverseClient trong Worker B6)
+aws bedrock-runtime converse \
+  --region ap-southeast-1 \
+  --model-id global.anthropic.claude-haiku-4-5-20251001-v1:0 \
+  --messages '[{"role":"user","content":[{"text":"Reply with the single word: READY"}]}]' \
+  --inference-config '{"maxTokens":16,"temperature":0}' \
+  --query '{Reply:output.message.content[0].text,StopReason:stopReason,InputTokens:usage.inputTokens,OutputTokens:usage.outputTokens}'
+```
+
+Kết quả phản hồi mẫu:
+
+```json
+{
+  "Reply": "READY",
+  "StopReason": "end_turn",
+  "InputTokens": 15,
+  "OutputTokens": 4
+}
+```
+
+---
+
+### 5. Kiểm chứng IAM & S3 bằng AWS CLI
+
+```bash
+# Chạy script nghiệm thu tự động cho IAM Roles & S3 Artifact Bucket (10 tiêu chí)
 ./infra/deploy/verify-backend-cd.sh
 
 # Kiểm tra GitHub OIDC Identity Provider
@@ -257,7 +391,7 @@ aws s3api list-buckets --query 'Buckets[?contains(Name, `aem`) || contains(Name,
 ```
 
 {{% notice tip %}}
-**Zero Long-Lived Credentials & Lưu trữ Artifact An toàn:**
-- Toàn bộ máy chủ EC2 và pipeline GitHub Actions đều dùng **IAM Role / OIDC Token ngắn hạn**, loại bỏ 100% rủi ro rò rỉ khóa tĩnh.
-- Cả 2 S3 Buckets đều khóa **Block All Public Access**, mã hóa **SSE-S3 (\$0)** và chỉ cho phép truy cập nội bộ qua `aem-exammaker-ec2-role` và 2 deploy roles.
+**Zero Long-Lived Credentials trên EC2 / CI & Khóa chặt Chi phí Bedrock:**
+- Máy chủ EC2 và các workflows trên GitHub Actions hoàn toàn dùng **IAM Instance Profile / OIDC Token ngắn hạn**, không lưu bất kỳ AWS Access Key dài hạn nào trên máy chủ hay GitHub Secrets.
+- Điều kiện `ArnEquals` trên `bedrock:InferenceProfileArn` đảm bảo tiến trình Worker trên EC2 chỉ có thể gọi đúng 2 inference profiles đã được phê duyệt trong dự toán ngân sách \$200.
 {{% /notice %}}

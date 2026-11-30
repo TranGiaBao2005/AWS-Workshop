@@ -9,7 +9,7 @@ pre: " <b> 5. </b> "
 
 #### Tổng quan
 
-Trong bài Workshop này, chúng ta thiết kế, triển khai, kiểm thử và dọn dẹp trọn vẹn hạ tầng đám mây trên **AWS (`ap-southeast-1` — Singapore)** cho nền tảng tạo và quản lý ngân hàng câu hỏi / đề thi tự động bằng AI (**AI Exam Maker**), tuân thủ **AWS Well-Architected Framework** (bảo mật quyền tối thiểu _Least Privilege_, không dùng NAT Gateway, không mở cổng SSH 22, không dùng Access Key dài hạn) trong trần ngân sách **$200.00/Quý**.
+Trong bài Workshop này, chúng ta thiết kế, triển khai, kiểm thử và dọn dẹp trọn vẹn hạ tầng đám mây trên **AWS (`ap-southeast-1` — Singapore)** cho nền tảng tạo và quản lý ngân hàng câu hỏi / đề thi tự động bằng AI (**AI Exam Maker**), tuân thủ **AWS Well-Architected Framework** (bảo mật quyền tối thiểu _Least Privilege_, không dùng NAT Gateway, không mở cổng SSH 22, không dùng Access Key dài hạn trên máy chủ EC2 và pipeline CI/CD) trong trần ngân sách **$200.00/Quý**.
 
 Toàn bộ các mục thực hành từ **`5.3` đến `5.12`** đã được gộp bỏ trùng lặp và sắp xếp theo đúng **trình tự phụ thuộc kỹ thuật trên AWS** (từ lớp mạng nền móng VPC/Security Groups, phân quyền IAM/OIDC/S3, cơ sở dữ liệu RDS, hàng đợi SQS, định danh Cognito, cấu hình SSM Parameter Store, máy chủ EC2/SSM Runtime, phân phối Domain HTTPS & CI/CD, đến giám sát CloudWatch/SNS và kiểm soát ngân sách AWS Budgets).
 
@@ -33,5 +33,5 @@ Toàn bộ các mục thực hành từ **`5.3` đến `5.12`** đã được g�
 10. [5.10. Kiến trúc Phân phối Domain HTTPS (Nginx) & Pipeline CI/CD](5.10-Domain-And-CICD/)
 11. [5.11. Thiết lập Cảnh báo Amazon SNS & Giám sát CloudWatch](5.11-CloudWatch-And-SNS/)
 12. [5.12. Kiểm soát Chi phí với AWS Budgets (\$200/Quý)](5.12-AWS-Budgets/)
-13. [5.13. Kiểm thử, Đo lường & Minh chứng Demo (Testing, Validation & Live Demo)](5.13-Testing-And-Demo/)
+13. [5.13. Kiểm thử, Đo lường & Minh chứng Vận hành (Testing, Validation & Operational Evidence)](5.13-Testing-And-Demo/)
 14. [5.14. Dọn dẹp tài nguyên (Clean up)](5.14-Cleanup/)

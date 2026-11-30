@@ -22,7 +22,7 @@ pre : " <b> 5.12. </b> "
 #### Bước 2: Thiết lập tên ngân sách & Định mức \$200.00/Quý
 
 * *Budget name:* `exammaker-200usd-budget`
-* *Period:* `Quarterly` (Theo quý)
+* *Period:* `Quarterly` (Theo quý — do AWS Budgets chỉ hỗ trợ các chu kỳ chuẩn `Daily`/`Monthly`/`Quarterly`/`Annually` mà không có chu kỳ 2 tháng, nên chọn `Quarterly` để gom toàn bộ giai đoạn 2 tháng phát triển & demo của dự án vào chung một chu kỳ ngân sách \$200.00 duy nhất)
 * *Budget renewal type:* `Recurring budget`
 * *Budgeting method:* `Fixed`
 * *Budgeted amount:* `\$200.00`
