@@ -24,10 +24,10 @@ Unlike traditional alerting scanners, AWS Continuum establishes a closed-loop, a
 
 Continuum's operational model is built on four core technological pillars:
 
-* **Bidirectional Context Graph:** Continuum correlates signals across repository source code and live AWS environments via the AWS Continuum Collector agent. The collector extracts telemetry from AWS Config, VPC routing, security groups, and IAM policies to determine whether vulnerable components are exposed to untrusted networks or handle sensitive data, prioritizing alerts based on actual business risk.
-* **Isolated Exploit Validation:** For plausible vulnerabilities, Continuum spins up isolated managed sandboxes to execute reproducible proof-of-concept exploits. Findings receive explicit validation tiers (`Static proven`, `Exploit verified`), along with full attack path documentation and blast radius assessments.
-* **Automated Remediation Pull Requests:** Once an exploit is verified, the AI Remediation Engine synthesizes a high-fidelity code fix (patching source logic, upgrading dependencies, or correcting resource policies). Continuum automatically opens a Pull Request named `Continuum fix` directly on GitHub/GitLab, complete with risk explanations and test evidence.
-* **Human-in-the-Loop Governance:** Continuum never mutates source code or modifies production infrastructure autonomously. Every remediation is delivered as a standard pull request for engineer and tech lead review and approval prior to merging.
+- **Bidirectional Context Graph:** Continuum correlates signals across repository source code and live AWS environments via the AWS Continuum Collector agent. The collector extracts telemetry from AWS Config, VPC routing, security groups, and IAM policies to determine whether vulnerable components are exposed to untrusted networks or handle sensitive data, prioritizing alerts based on actual business risk.
+- **Isolated Exploit Validation:** For plausible vulnerabilities, Continuum spins up isolated managed sandboxes to execute reproducible proof-of-concept exploits. Findings receive explicit validation tiers (`Static proven`, `Exploit verified`), along with full attack path documentation and blast radius assessments.
+- **Automated Remediation Pull Requests:** Once an exploit is verified, the AI Remediation Engine synthesizes a high-fidelity code fix (patching source logic, upgrading dependencies, or correcting resource policies). Continuum automatically opens a Pull Request named `Continuum fix` directly on GitHub/GitLab, complete with risk explanations and test evidence.
+- **Human-in-the-Loop Governance:** Continuum never mutates source code or modifies production infrastructure autonomously. Every remediation is delivered as a standard pull request for engineer and tech lead review and approval prior to merging.
 
 ### 3. Hands-On Tour: AWS Console & GitHub Integration
 
