@@ -18,37 +18,35 @@ Bài Workshop này giải thích chi tiết kiến trúc và quy trình triển 
 
 ### 2. Mục tiêu Workshop
 
-Sau khi hoàn thành các phần thực hành, người đọc có thể:
-- Giải thích cách static frontend, API và Worker vận hành cùng nhau trên một máy chủ EC2.
-- Phân biệt rõ lưu lượng truy cập web, luồng xử lý AI bất đồng bộ và luồng triển khai CI/CD.
-- Trình bày vai trò của Cognito, Security Groups, IAM và SSM Parameter Store.
-- Theo dõi quy trình duyệt câu hỏi và phiên bản đề thi, bao gồm bước rà soát của con người và snapshot bất biến.
-- Kiểm tra bản phát hành, nhật ký CloudWatch và hạn mức sử dụng AI trong giới hạn ngân sách phát triển/demo.
+Sau khi hoàn thành các phần thực hành từ `5.3` đến `5.12`, người đọc có thể:
+- Thiết lập hạ tầng mạng VPC tách biệt Public/Private Subnets và Security Groups theo nguyên tắc quyền tối thiểu mà không tốn chi phí NAT Gateway.
+- Giải thích cách static frontend, .NET 10 API và .NET 10 Worker vận hành cùng nhau trên một máy chủ EC2 `t4g.small` quản trị hoàn toàn qua SSM Session Manager (không mở cổng 22 SSH).
+- Phân biệt rõ lưu lượng truy cập web HTTPS (Nginx), luồng xử lý AI bất đồng bộ (SQS + DLQ + Amazon Bedrock) và luồng triển khai CI/CD không khóa tĩnh (GitHub OIDC → S3 → SSM Run Command → EC2).
+- Trình bày vai trò của Amazon Cognito (PKCE + 3 nhóm RBAC), RDS PostgreSQL 16 Private và 34 tham số SSM Parameter Store.
+- Kiểm tra nhật ký CloudWatch Logs, 10 CloudWatch Alarms, cảnh báo SNS và hạn mức ngân sách AWS Budgets (\$200/Quý).
 
 ---
 
-### 3. Kiến trúc AWS
+### 3. Kiến trúc AWS & Trình tự Triển khai Phụ thuộc
 
 ![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM](/images/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png)
 
 *Hình 1. Sơ đồ kiến trúc AI Exam Maker chính thức của nhóm (đánh số 1–16). EC2 `t4g.small` (ARM64) chạy frontend, API và Worker; RDS PostgreSQL 16 dùng `db.t4g.micro`, Single-AZ.*
 
-Toàn bộ hạ tầng đặt tại **`ap-southeast-1` (Singapore)**. Máy chủ EC2 nằm trong Public Subnet gắn Elastic IP, còn RDS nằm trong Private Subnet. Tên miền ứng dụng trỏ về Elastic IP và Nginx xử lý HTTPS bằng chứng chỉ Let's Encrypt.
+Toàn bộ hạ tầng đặt tại **`ap-southeast-1` (Singapore)**. Máy chủ EC2 nằm trong Public Subnet gắn Elastic IP (`13.251.22.203`), còn RDS nằm trong 2 Private Subnets. Tên miền ứng dụng (`app.khaothiai.xyz`) trỏ về Elastic IP và Nginx xử lý HTTPS bằng chứng chỉ Let's Encrypt.
 
-| Thành phần | Trách nhiệm trong hệ thống |
-| :--- | :--- |
-| **VPC, Subnets & Internet Gateway** | Tách biệt lớp truy cập công khai của EC2 khỏi lớp cơ sở dữ liệu riêng tư. |
-| **EC2 `t4g.small`, ARM64** | Chạy Nginx, static frontend, .NET API và .NET Worker trên cùng 1 máy chủ gọn nhẹ. |
-| **Nginx & Next.js** | Phục vụ bản Next.js static export và proxy `/api/*` vào API nội bộ. Cổng 80 xử lý ACME challenge & chuyển hướng HTTPS; cổng 443 phục vụ ứng dụng. |
-| **ASP.NET Core API** | Xác thực người dùng, kiểm tra phân quyền, quản lý câu hỏi/đề thi, kiểm soát hạn ngạch request và tạo AI job. |
-| **.NET Worker, SQS & DLQ** | Xử lý job AI tách khỏi HTTP request; quản lý retry, khôi phục và cách ly lỗi. |
-| **Amazon Bedrock** | Sinh câu hỏi tự động và tùy chọn thực hiện thẩm định đáp án độc lập. |
-| **Amazon RDS PostgreSQL 16** | Lưu người dùng, danh mục, câu hỏi, phiên bản đề thi, snapshot, job và audit log (`db.t4g.micro`, Single-AZ, Private Subnet). |
-| **Amazon Cognito** | Cung cấp đăng nhập Authorization Code + PKCE; chỉ quản trị viên cấp tài khoản (tắt self-registration). |
-| **S3 & GitHub Actions** | Lưu gói release trên S3 và build/deploy qua IAM Roles xác thực bằng OIDC. |
-| **Systems Manager** | Dùng Session Manager quản trị không mở SSH và Run Command để triển khai lên EC2. |
-| **Parameter Store & AWS KMS** | Lưu cấu hình & bí mật; bảo vệ `SecureString` bằng mã hóa KMS và quyền giải mã IAM. |
-| **CloudWatch & SNS** | Thu thập log & metric, đánh giá 10 alarms và gửi thông báo email cho đội kỹ thuật. |
+| Thành phần AWS | Trách nhiệm trong hệ thống | Mục thực hành tương ứng |
+| :--- | :--- | :--- |
+| **VPC, Subnets, Route Tables & Security Groups** | Tách biệt lớp truy cập công khai của EC2 (`aem-public-a`) khỏi lớp CSDL riêng tư (`aem-private-a/b`), `0` NAT Gateway, đóng cổng 22 SSH. | **Mục 5.3** |
+| **IAM Roles, GitHub OIDC & S3 Artifact Buckets** | Xác thực OIDC không dùng Access Key dài hạn; cấp Instance Profile `aem-exammaker-ec2-role` và 2 kho S3 lưu gói release Frontend/Backend. | **Mục 5.4** |
+| **Amazon RDS PostgreSQL 16** | Lưu người dùng, danh mục, câu hỏi, phiên bản đề thi, snapshot, job và audit log (`exammaker-dev-pg`, `db.t4g.micro`, Single-AZ, Private Subnets). | **Mục 5.5** |
+| **Amazon SQS & Dead-Letter Queue** | Tách tác vụ sinh câu hỏi AI ra khỏi HTTP request (`exammaker-dev-ai-jobs` & `exammaker-dev-ai-jobs-dlq`, Visibility 300s, Long Polling 20s). | **Mục 5.6** |
+| **Amazon Cognito** | Cung cấp đăng nhập Authorization Code + PKCE (`exammaker-dev-users`, App Client `exammaker-dev-spa`, 3 nhóm `admin`, `head`, `teacher`, tắt self-registration). | **Mục 5.7** |
+| **SSM Parameter Store & AWS KMS** | Quản trị tập trung 34 tham số cấu hình (`/exammaker/dev/*`) và bí mật vận hành (`/exammaker-ops/dev/*`) mã hóa KMS ở phân tầng Standard (\$0). | **Mục 5.8** |
+| **EC2 `t4g.small`, EBS `gp3`, Elastic IP & SSM** | Chạy Nginx, static frontend, .NET API và .NET Worker trên `aem-exammaker-ec2` (`30 GiB gp3`), quản trị qua SSM Fleet Manager / Session Manager. | **Mục 5.9** |
+| **Nginx HTTPS Delivery & GitHub Actions CI/CD** | Phục vụ Next.js static export, reverse proxy `/api/*`, tự động deploy qua `GitHub Actions → S3 → SSM Run Command → EC2` kèm rollback 5 bản. | **Mục 5.10** |
+| **CloudWatch Logs, Metrics, 10 Alarms & SNS** | Thu thập log `/exammaker/dev/app` (7 ngày), trích xuất 4 Metric Filters, đánh giá 10 Standard Alarms và gửi email qua `exammaker-dev-alerts`. | **Mục 5.11** |
+| **AWS Budgets (\$200/Quý)** | Giám sát chi phí thực tế theo `Unblended costs` (`exammaker-200usd-budget`) với 4 ngưỡng cảnh báo (`50%`, `80%`, `100%`, `Forecasted 80%`). | **Mục 5.12** |
 
 Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT Gateway hay RDS Multi-AZ để nằm gọn trong ngân sách **200 USD**. Dữ liệu ứng dụng lưu tại Singapore, nhưng profile `global.*` của Bedrock có thể định tuyến xử lý AI sang region khác — giao diện luôn cảnh báo giáo viên không nhập dữ liệu cá nhân hay tài liệu bản quyền vào ô ghi chú AI.
 
@@ -73,7 +71,7 @@ Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT 
 
 - Khi có thay đổi trên nhánh `main`, workflow frontend build Next.js ra `out/`, đóng gói kèm checksum SHA-256, tải lên S3 riêng tư và dùng SSM Run Command yêu cầu EC2 tải về, kiểm tra, giải nén và trỏ symlink `current` (giữ tối đa **5 bản release** để rollback nhanh).
 - Workflow backend riêng biệt build API & Worker cho `linux-arm64` kèm EF Core migration bundle và triển khai qua S3 & SSM.
-- **Dự toán & Kiểm soát chi phí (2 Tháng):** Tổng dự toán hạ tầng & Bedrock là **$101.30 tạm tính + $45.00 dự phòng = $146.30 ≤ $200.00** (~$166.90 nếu chạy EC2/RDS 24/7). Kết hợp hạn ngạch ứng dụng, trần token, AWS Budgets (`50%`, `80%`, `100%`, `Forecasted 80%`) và quy trình dọn dẹp triệt để (Mục 5.16).
+- **Dự toán & Kiểm soát chi phí (2 Tháng):** Tổng dự toán hạ tầng & Bedrock là **\$101.30 tạm tính + \$45.00 dự phòng = \$146.30 ≤ \$200.00** (~\$166.90 nếu chạy EC2/RDS 24/7). Kết hợp hạn ngạch ứng dụng, trần token, AWS Budgets (`50%`, `80%`, `100%`, `Forecasted 80%`) và quy trình dọn dẹp triệt để (Mục 5.14).
 
 ---
 
