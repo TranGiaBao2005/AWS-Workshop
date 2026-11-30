@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 5.9. </b> "
 ---
 
-With the **VPC & `aem-ec2-sg` Security Group (`5.3`)**, **IAM Role `aem-exammaker-ec2-role` (`5.4`)**, and **SSM Parameter Store configuration (`5.8`)** in place, we now provision and verify the **Amazon EC2 application host (`aem-exammaker-ec2`)** powered by an ARM64 Graviton `t4g.small` instance, an encrypted `30 GiB gp3` root EBS volume, a static Elastic IP (`aem-exammaker-eip` — `13.251.22.203`), and SSH-free administration via **AWS Systems Manager (SSM) Session Manager & Fleet Manager**.
+With the **VPC & `aem-ec2-sg` Security Group (`5.3`)**, **IAM Role `aem-exammaker-ec2-role` (`5.4`)**, and **SSM Parameter Store configuration (`5.8`)** in place, we now provision and verify the **Amazon EC2 application host (`aem-exammaker-ec2`)** powered by an ARM64 Graviton `t4g.small` instance, an encrypted `30 GiB gp3` root EBS volume, a static Elastic IP (`aem-exammaker-eip` — `<ELASTIC_IP>`), and SSH-free administration via **AWS Systems Manager (SSM) Session Manager & Fleet Manager**.
 
 ---
 
@@ -14,11 +14,11 @@ With the **VPC & `aem-ec2-sg` Security Group (`5.3`)**, **IAM Role `aem-exammake
 
 | Component | Active AWS Configuration | Operational Role & Verification |
 | :--- | :--- | :--- |
-| **EC2 Instance** | `aem-exammaker-ec2` (`i-00484b11875f35b8a`), `t4g.small` (2 vCPUs, 2 GiB RAM, ARM64), Amazon Linux 2023 | Hosts Nginx, Next.js static frontend, `.NET 10 API`, and `.NET 10 Worker` |
-| **Network & Security** | Public Subnet `aem-public-a` (`ap-southeast-1a`, Private IP `10.20.1.145`), Security Group `aem-ec2-sg` | Exposes ports 80/443 only (port 22 closed); connects privately to RDS via `aem-rds-sg` |
-| **Root Storage (EBS)** | `vol-00d35c09d093a2927`, `/dev/xvda`, `30 GiB gp3` (`3,000 IOPS`, `125 MiB/s`), `Encrypted = true` | Protects the runtime disk at rest with KMS encryption at zero performance penalty |
-| **Static Network Identity** | Elastic IP `aem-exammaker-eip` (`13.251.22.203`, `eipalloc-0a89b22b012d8939d`) | Preserves a fixed public IPv4 endpoint for `app.khaothiai.xyz` across instance stop/start cycles |
-| **Identity & Administration** | Instance Profile `aem-exammaker-ec2-role`, SSM Managed Node `PingStatus = Online` (Agent `3.3.5828.0`) | Enables SSH-free shell access via Session Manager and automated deployments via SSM Run Command |
+| **EC2 Instance** | `aem-exammaker-ec2` (`<EC2_INSTANCE_ID>`), `t4g.small` (2 vCPUs, 2 GiB RAM, ARM64), Amazon Linux 2023 | Hosts Nginx, Next.js static frontend, `.NET 10 API`, and `.NET 10 Worker` |
+| **Network & Security** | Public Subnet `aem-public-a` (`ap-southeast-1a`, Private IP `10.20.1.x`), Security Group `aem-ec2-sg` | Exposes ports 80/443 only (port 22 closed); connects privately to RDS via `aem-rds-sg` |
+| **Root Storage (EBS)** | `<EBS_VOLUME_ID>`, `/dev/xvda`, `30 GiB gp3` (`3,000 IOPS`, `125 MiB/s`), `Encrypted = true` | Protects the runtime disk at rest with KMS encryption at zero performance penalty |
+| **Static Network Identity** | Elastic IP `aem-exammaker-eip` (`<ELASTIC_IP>`, `<EIP_ALLOCATION_ID>`) | Preserves a fixed public IPv4 endpoint for `app.<your-domain>` across instance stop/start cycles |
+| **Identity & Administration** | Instance Profile `aem-exammaker-ec2-role`, SSM Managed Node `PingStatus = Online` | Enables SSH-free shell access via Session Manager and automated deployments via SSM Run Command |
 
 ---
 
@@ -31,7 +31,7 @@ With the **VPC & `aem-ec2-sg` Security Group (`5.3`)**, **IAM Role `aem-exammake
 
 *Figure 5.9-1. Project EC2 instance `aem-exammaker-ec2` (`t4g.small`) in a running state with all status checks passed.*
 
-3. In the instance **Details / Overview** pane, verify the Public IPv4 address (`13.251.22.203`), Private IPv4 address (`10.20.1.145`), Availability Zone (`ap-southeast-1a`), and attached IAM Role:
+3. In the instance **Details / Overview** pane, verify the Public IPv4 address (`<ELASTIC_IP>`), Private IPv4 address (`10.20.1.x`), Availability Zone (`ap-southeast-1a`), and attached IAM Role:
 
 ![EC2 instance overview](/images/5.12_2-ec2-instance-overview.png)
 
@@ -51,8 +51,8 @@ Under the instance **Storage** tab, confirm that the root device is `/dev/xvda`,
 
 #### Step 2: Allocate & Associate Static Elastic IP (`aem-exammaker-eip`)
 
-1. Open **EC2 → Network & Security → Elastic IPs → Allocate Elastic IP address** and tag it **`aem-exammaker-eip`** (`13.251.22.203`).
-2. Select **Actions → Associate Elastic IP address** to bind `aem-exammaker-eip` to `aem-exammaker-ec2`. Using an Elastic IP prevents the HTTPS domain endpoint (`app.khaothiai.xyz` in Section 5.10) from changing if the instance is restarted.
+1. Open **EC2 → Network & Security → Elastic IPs → Allocate Elastic IP address** and tag it **`aem-exammaker-eip`** (`<ELASTIC_IP>`).
+2. Select **Actions → Associate Elastic IP address** to bind `aem-exammaker-eip` to `aem-exammaker-ec2`. Using an Elastic IP prevents the HTTPS domain endpoint (`app.<your-domain>` in Section 5.10) from changing if the instance is restarted.
 
 ---
 

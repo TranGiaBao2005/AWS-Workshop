@@ -20,7 +20,7 @@ Khi chỉ dừng tạm thời (`Stop temporarily`) đối với **Amazon RDS (`e
 Amazon S3 không cho phép xóa trực tiếp bucket còn chứa dữ liệu bên trong, vì vậy cần làm rỗng (`Empty`) trước khi xóa (`Delete`):
 
 1. Mở **Amazon S3** → menu trái chọn **General purpose buckets** `(1)`.
-2. Lần lượt chọn 2 bucket của dự án tại region `ap-southeast-1` `(2)` gồm **`exam-maker-frontend-cloudmiracle`** (chứa static frontend release packages) và **`aem-dev-backend-artifacts-9d07a0f131`** (chứa backend release artifacts).
+2. Lần lượt chọn 2 bucket của dự án tại region `ap-southeast-1` `(2)` gồm **`aem-dev-frontend-artifacts-<unique-suffix>`** (chứa static frontend release packages) và **`aem-dev-backend-artifacts-<unique-suffix>`** (chứa backend release artifacts).
 3. Bấm nút **Empty** `(3)` → nhập cụm từ xác nhận `permanently delete` để xóa toàn bộ object và version bên trong.
 4. Quay lại danh sách, chọn lại từng bucket và bấm **Delete** `(4)` để xóa hoàn toàn.
 
@@ -53,12 +53,12 @@ Amazon S3 không cho phép xóa trực tiếp bucket còn chứa dữ liệu bê
 #### Bước 3: Hủy máy chủ EC2 (Terminate Instance) & Kiểm tra ổ cứng EBS rời (Đã tạo ở Mục 5.9)
 
 1. Mở **EC2** → menu trái chọn **Instances** `(1)`.
-2. Tick chọn máy chủ **`aem-exammaker-ec2`** (`t4g.small`, `i-00484b11875f35b8a`) `(2)`.
+2. Tick chọn máy chủ **`aem-exammaker-ec2`** (`t4g.small`, `<EC2_INSTANCE_ID>`) `(2)`.
 3. Bấm **Instance state** (kế bên nút **Actions**) `(3)` → chọn **Terminate (delete) instance** `(4)`.
 
 ![Chọn Terminate máy chủ EC2 aem-exammaker-ec2](/images/5-Workshop/5.9-Cleanup/04-ec2-select-terminate.png)
 
-4. Tại hộp thoại xác nhận **Terminate (delete) instance**, kiểm tra trạng thái `Termination protection: Disabled` cùng thông báo mặc định ổ đĩa gốc EBS (`30 GiB gp3`, `vol-00d35c09d093a2927`) sẽ tự động xóa kèm theo máy chủ, sau đó bấm **Terminate (delete)**.
+4. Tại hộp thoại xác nhận **Terminate (delete) instance**, kiểm tra trạng thái `Termination protection: Disabled` cùng thông báo mặc định ổ đĩa gốc EBS (`30 GiB gp3`, `<EBS_VOLUME_ID>`) sẽ tự động xóa kèm theo máy chủ, sau đó bấm **Terminate (delete)**.
 
 ![Xác nhận Terminate máy chủ EC2 kèm ổ đĩa gốc EBS](/images/5-Workshop/5.9-Cleanup/05-ec2-confirm-terminate.png)
 
@@ -73,7 +73,7 @@ Amazon S3 không cho phép xóa trực tiếp bucket còn chứa dữ liệu bê
 AWS thu phí **\$0.005/giờ (~\$3.65/tháng)** đối với mọi địa chỉ Public IPv4 / Elastic IP giữ trong tài khoản, kể cả khi máy chủ EC2 đã bị xóa.
 
 1. Trong giao diện **EC2**, kéo menu trái xuống mục **Network & Security → Elastic IPs** `(1)`.
-2. Tick chọn địa chỉ **`aem-exammaker-eip`** (`13.251.22.203`) của dự án `(2)` *(đảm bảo thực hiện sau khi EC2 đã chuyển hẳn sang `Terminated`, hoặc chọn **Actions → Disassociate Elastic IP address** trước)*.
+2. Tick chọn địa chỉ **`aem-exammaker-eip`** (`<ELASTIC_IP>`) của dự án `(2)` *(đảm bảo thực hiện sau khi EC2 đã chuyển hẳn sang `Terminated`, hoặc chọn **Actions → Disassociate Elastic IP address** trước)*.
 3. Bấm **Actions** `(3)` → chọn **Release Elastic IP addresses** `(4)` → bấm **Release** để trả lại địa chỉ IP cho AWS.
 
 ![Giải phóng địa chỉ tĩnh Elastic IP aem-exammaker-eip](/images/5-Workshop/5.9-Cleanup/06-eip-release.png)
@@ -91,7 +91,7 @@ AWS thu phí **\$0.005/giờ (~\$3.65/tháng)** đối với mọi địa chỉ 
 2. **Dọn dẹp triệt để các dịch vụ cấu hình, định danh, mạng & giám sát còn lại (khớp 100% từ Mục 5.3 đến 5.12):**
    - **Amazon CloudWatch & SNS (Mục 5.11):** xóa 10 Alarms `exammaker-dev-*`, xóa Log Group `/exammaker/dev/app` (kèm 4 Metric Filters) và xóa SNS Topic `exammaker-dev-alerts`.
    - **Amazon SQS (Mục 5.6):** xóa 2 hàng đợi `exammaker-dev-ai-jobs` và `exammaker-dev-ai-jobs-dlq`.
-   - **Amazon Cognito (Mục 5.7):** xóa Cognito Domain prefix `exammaker-dev-team2026`, sau đó xóa User Pool `exammaker-dev-users` (`ap-southeast-1_NDMhfaryD`).
+   - **Amazon Cognito (Mục 5.7):** xóa Cognito Domain prefix `exammaker-dev-<unique-prefix>`, sau đó xóa User Pool `exammaker-dev-users` (`ap-southeast-1_<POOL_ID>`).
    - **AWS Systems Manager Parameter Store (Mục 5.8):** xóa toàn bộ 32 tham số dưới `/exammaker/dev/*` và 2 tham số dưới `/exammaker-ops/dev/*`.
    - **AWS IAM & GitHub OIDC (Mục 5.4):** xóa 3 IAM Roles (`aem-exammaker-ec2-role`, `aem-github-backend-deploy-role`, `aem-github-frontend-deploy-role`) và xóa Identity Provider `token.actions.githubusercontent.com`.
    - **Amazon VPC (Mục 5.3):** sau khi EC2 và RDS đã xóa xong, vào **VPC → Your VPCs**, chọn **`aem-demo-vpc`** (`10.20.0.0/16`) → **Actions → Delete VPC** (hệ thống sẽ tự động gỡ kèm 3 Subnets `aem-public-a`, `aem-private-a`, `aem-private-b`, 2 Route Tables `aem-public-rt`, `aem-private-rt`, Internet Gateway `aem-demo-igw` và 2 Security Groups `aem-ec2-sg`, `aem-rds-sg`).

@@ -6,7 +6,7 @@ chapter : false
 pre : " <b> 5.7. </b> "
 ---
 
-In this unified authentication section (consolidating Cognito setup and O8 verification), we configure the **Amazon Cognito User Pool** (`exammaker-dev-users`) on the **Essentials** tier (free up to ≤ 10,000 MAU), register a browser-safe **Public Single-Page Application (SPA)** client (`exammaker-dev-spa`) using OAuth 2.0 Authorization Code + PKCE (with no Client Secret), register both `localhost` and production `https://app.khaothiai.xyz/auth/callback/` URLs, and create the 3 RBAC role groups (`admin`, `head`, `teacher`).
+In this unified authentication section (consolidating Cognito setup and O8 verification), we configure the **Amazon Cognito User Pool** (`exammaker-dev-users`) on the **Essentials** tier (free up to ≤ 10,000 MAU), register a browser-safe **Public Single-Page Application (SPA)** client (`exammaker-dev-spa`) using OAuth 2.0 Authorization Code + PKCE (with no Client Secret), register both `localhost` and production `https://app.<your-domain>/auth/callback/` URLs, and create the 3 RBAC role groups (`admin`, `head`, `teacher`).
 
 ---
 
@@ -18,7 +18,7 @@ In this unified authentication section (consolidating Cognito setup and O8 verif
 2. Configure the initial application details:
   * *Application type:* `Single-page application (SPA)` (Public client without a browser-exposed Client Secret).
   * *Name your application (App client):* `exammaker-dev-spa`.
-  * *User pool name:* `exammaker-dev-users` (`ESSENTIALS` tier — Free Tier ≤ 10,000 MAU, Domain prefix: `exammaker-dev-team2026`).
+  * *User pool name:* `exammaker-dev-users` (`ESSENTIALS` tier — Free Tier ≤ 10,000 MAU, Domain prefix: `exammaker-dev-<unique-prefix>`).
   * *Options for sign-in identifiers:* select `Email` (`CaseSensitive = false`).
 
 ![Create Amazon Cognito User Pool and SPA App Client](/images/5-Workshop/5.2-Cognito/1.png)
@@ -41,13 +41,13 @@ In this unified authentication section (consolidating Cognito setup and O8 verif
 #### Step 1: Register Callback & Sign-out URLs for Localhost and Production HTTPS
 
 1. Navigate to **Applications → App clients → `exammaker-dev-spa` → Login pages tab → Edit**.
-2. Register the allowed URLs for both local development (`localhost`) and production (`app.khaothiai.xyz`):
+2. Register the allowed URLs for both local development (`localhost`) and production (`app.<your-domain>`):
   * *Allowed callback URLs:*
      - `http://localhost:3000/auth/callback/`
-     - `https://app.khaothiai.xyz/auth/callback/`
+     - `https://app.<your-domain>/auth/callback/`
   * *Allowed sign-out URLs:*
      - `http://localhost:3000/`
-     - `https://app.khaothiai.xyz/`
+     - `https://app.<your-domain>/`
   * *Identity providers:* `Cognito user pool`.
 
 ![Configure Allowed callback URLs and sign-out URLs](/images/5-Workshop/5.2-Cognito/2.png)
@@ -93,12 +93,12 @@ Verify that the **Groups** table displays all 3 role groups in precedence order 
 
 ### 4. End-to-End Console Evidence & Acceptance Summary
 
-Before recording **`UserPoolId` (`ap-southeast-1_NDMhfaryD`)** and **`AppClientId` (`7rc557lv89ureun840dm96e5r8`)** for SSM Parameter Store in **Section 5.8**, verify the final console state across all three views:
+Before recording **`UserPoolId` (`ap-southeast-1_<POOL_ID>`)** and **`AppClientId` (`<APP_CLIENT_ID>`)** for SSM Parameter Store in **Section 5.8**, verify the final console state across all three views:
 
 | Component | Active AWS Configuration (`ap-southeast-1`) | Verification Status |
 | :--- | :--- | :--- |
-| **User Pool** | `exammaker-dev-users` (`ap-southeast-1_NDMhfaryD`), `ESSENTIALS` tier, 6 seeded users | Active in Singapore |
-| **App Client** | Public SPA `exammaker-dev-spa` (`7rc557lv89ureun840dm96e5r8`), no Client Secret | PKCE & HTTPS Callback registered |
+| **User Pool** | `exammaker-dev-users` (`ap-southeast-1_<POOL_ID>`), `ESSENTIALS` tier, seeded role accounts | Active in Singapore |
+| **App Client** | Public SPA `exammaker-dev-spa` (`<APP_CLIENT_ID>`), no Client Secret | PKCE & HTTPS Callback registered |
 | **RBAC Groups** | `admin` (`1`), `head` (`2`), `teacher` (`3`) | Matches backend authorization policies |
 
 ![Cognito user pool overview](/images/5.15_1-cognito-user-pool.png)
@@ -123,8 +123,8 @@ Before recording **`UserPoolId` (`ap-southeast-1_NDMhfaryD`)** and **`AppClientI
 
 # Inspect User Pool Client OAuth flows, scopes, and Callback URLs via AWS CLI
 aws cognito-idp describe-user-pool-client \
-  --user-pool-id ap-southeast-1_NDMhfaryD \
-  --client-id 7rc557lv89ureun840dm96e5r8 \
+  --user-pool-id ap-southeast-1_<POOL_ID> \
+  --client-id <APP_CLIENT_ID> \
   --region ap-southeast-1 \
   --query 'UserPoolClient.{Name:ClientName,Flows:AllowedOAuthFlows,Scopes:AllowedOAuthScopes,Callbacks:CallbackURLs}'
 ```

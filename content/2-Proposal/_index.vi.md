@@ -169,7 +169,7 @@ Dự toán tính cho **2 tháng** phát triển và trình diễn tại **`ap-so
 | **Lưu lượng AI** | ~4.000 input + 4.000 output tokens/job; 500 dev jobs/tháng (Claude Haiku 4.5) & 100 demo jobs/tháng (Claude Sonnet 4.6) |
 | **Lưu trữ** | RDS `gp3` 20 GB + 5 GB manual snapshot; S3 tối đa 5 GB gói release |
 | **Truy cập Internet đi ra** | Qua Internet Gateway + Public IPv4; không dùng NAT Gateway |
-| **Ngoại trừ** | Phí đăng ký tên miền (~10 USD/năm thanh toán ngoài AWS), thuế |
+| **Tên miền & Thuế** | Dự trù một lần 10.00 USD cho tên miền trong tổng dự toán (có thể thanh toán riêng tùy nhà cung cấp); chưa gồm thuế |
 
 #### 6.2. Bảng dự toán chi phí (2 Tháng)
 
@@ -184,11 +184,12 @@ Dự toán tính cho **2 tháng** phát triển và trình diễn tại **`ap-so
 | **7** | Amazon CloudWatch | Log lưu 7 ngày, 10 alarms; dự phòng vượt nhẹ | 3.00 |
 | **8** | Amazon Bedrock | Haiku 4.5: 500 jobs × $0.024; Sonnet 4.6: 100 jobs × $0.072; × 2 tháng | 38.40 |
 | **9** | Cognito, SQS, SNS, Parameter Store, KMS | Trong hạn mức Always Free; Standard tier; AWS-managed KMS keys | 0.00 |
-| | **Tạm tính (Subtotal)** | | **101.30** |
+| | **Cộng vận hành (Subtotal)** | **50.65 USD/tháng × 2 tháng** | **101.30** |
+| | **Domain** | Dự trù một lần cho tên miền | **10.00** |
 | | **Dự phòng (22.5% ngân sách)** | Bù giờ chạy tăng thêm hoặc lượng gọi AI cao hơn | **45.00** |
-| | **Tổng cộng (Total)** | | **146.30 ≤ 200.00** |
+| | **Tổng dự toán (Total)** | **Còn lại 43.70 USD so với hạn mức 200.00 USD** | **156.30 ≤ 200.00** |
 
-Nếu chạy EC2 và RDS **24/7** suốt 2 tháng, chi phí tăng thêm khoảng **20.60 USD**, nâng tổng cộng lên **~166.90 USD** — vẫn nằm an toàn dưới trần **200 USD**.
+Nếu chạy EC2 và RDS **24/7** (730 giờ/tháng) suốt 2 tháng, chi phí tăng thêm khoảng **20.60 USD** (**10.60 USD** EC2 + **10.00 USD** RDS), nâng tổng dự toán lên **176.90 USD** (đã gồm dự phòng 45.00 USD), còn lại **23.10 USD** so với hạn mức **200.00 USD**.
 
 #### 6.3. Biện pháp kiểm soát chi phí
 - AWS Budgets gửi cảnh báo email ở các mốc **50%, 80%, 100%** của 200 USD và mốc dự báo **80%**.

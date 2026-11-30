@@ -33,7 +33,7 @@ By completing the practical sections from `5.3` through `5.12`, readers will be 
 
 *Figure 1. AI Exam Maker architecture supplied by the project team, numbered 1–16. EC2 `t4g.small` (ARM64) hosts the frontend, API, and worker; RDS PostgreSQL 16 uses `db.t4g.micro`, Single-AZ.*
 
-Application infrastructure is located in **`ap-southeast-1` (Singapore)**. EC2 runs in a public subnet with an Elastic IP (`13.251.22.203`), while RDS runs in 2 private subnets. The application domain (`app.khaothiai.xyz`) points to the Elastic IP, and Nginx terminates HTTPS using a Let's Encrypt certificate.
+Application infrastructure is located in **`ap-southeast-1` (Singapore)**. EC2 runs in a public subnet with an Elastic IP (`<ELASTIC_IP>`), while RDS runs in 2 private subnets. The application domain (`app.<your-domain>`) points to the Elastic IP, and Nginx terminates HTTPS using a Let's Encrypt certificate.
 
 | AWS Component | System Responsibility | Workshop Section |
 | :--- | :--- | :--- |
@@ -71,7 +71,28 @@ The current deployment intentionally excludes CloudFront, ALB, NAT Gateway, and 
 
 - When changes reach `main`, the frontend workflow builds Next.js into `out/`, packages a release with a SHA-256 checksum, uploads it to private S3, and instructs EC2 via SSM to download, verify, extract, and switch the `current` symlink (retaining up to **5 releases** for fast rollback).
 - A separate backend workflow publishes the API and Worker for `linux-arm64` with an EF Core migration bundle through S3 and SSM.
-- **Budget & Cost Control (2-Month Estimate):** Total estimated infrastructure & Bedrock cost is **\$101.30 subtotal + \$45.00 reserve = \$146.30 ≤ \$200.00** (~\$166.90 if EC2/RDS run 24/7). Application quotas, token ceilings, AWS Budgets alerts (`50%`, `80%`, `100%`, `Forecasted 80%`), and complete post-demo teardown (Section 5.14) keep spending strictly under control.
+- **Budget & Cost Control (2-Month Estimate — aligned with `context.md`):**
+
+| Item | Estimation Basis | USD/Month | USD/2 Months |
+| :--- | :--- | ---: | ---: |
+| **EC2** | `t4g.small`, ~480 hours/month (16 hours/day) | 10.18 | 20.36 |
+| **EBS** | `gp3`, 30 GB | 2.88 | 5.76 |
+| **Public IPv4 / Elastic IP** | 1 address, billed even while EC2 is stopped | 3.65 | 7.30 |
+| **RDS PostgreSQL** | `db.t4g.micro`, Single-AZ, ~480 hours/month | 9.60 | 19.20 |
+| **RDS storage & backup** | 20 GB storage plus estimated snapshot allowance | 3.24 | 6.48 |
+| **S3** | Small-scale release artifact storage and deployment requests | 0.40 | 0.80 |
+| **Cognito** | Expected within Essentials free tier at demo scale | 0.00 | 0.00 |
+| **SQS & DLQ** | Expected within the 1 million free requests/month allowance | 0.00 | 0.00 |
+| **CloudWatch** | Allowance for logs (7-day retention), metrics, and alarms | 1.50 | 3.00 |
+| **Bedrock** | ~500 dev jobs (\$0.024/job) and 100 demo jobs (\$0.072/job)/month | 19.20 | 38.40 |
+| **Operating Subtotal** | | **50.65** | **101.30** |
+| **Domain** | One-time allowance for custom domain registration | — | 10.00 |
+| **Contingency Reserve** | Buffer for higher traffic, token usage, runtime hours, or variances | — | 45.00 |
+| **Total Estimate** | | | **156.30** |
+| **AWS Credit Ceiling** | | | **200.00** |
+| **Remaining Credit Buffer** | | | **43.70** |
+
+  - **24/7 EC2 & RDS Scenario (730 hours/month):** EC2 increases by ~**\$10.60** and RDS increases by **\$10.00**, bringing the 2-month total estimate to **\$176.90** (including the \$45.00 contingency reserve), leaving **\$23.10** below the **\$200.00** ceiling. Application quotas (10 requests/user/day, max 10 questions/request), token ceilings (100,000 tokens/user/day, 500,000 tokens/day system-wide), AWS Budgets alerts (`50%`, `80%`, `100%`, `Forecasted 80%`), and complete post-demo teardown (Section 5.14) keep spending strictly under control.
 
 ---
 

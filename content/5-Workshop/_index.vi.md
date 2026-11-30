@@ -13,6 +13,12 @@ Trong bài Workshop này, chúng ta thiết kế, triển khai, kiểm thử và
 
 Toàn bộ các mục thực hành từ **`5.3` đến `5.12`** đã được gộp bỏ trùng lặp và sắp xếp theo đúng **trình tự phụ thuộc kỹ thuật trên AWS** (từ lớp mạng nền móng VPC/Security Groups, phân quyền IAM/OIDC/S3, cơ sở dữ liệu RDS, hàng đợi SQS, định danh Cognito, cấu hình SSM Parameter Store, máy chủ EC2/SSM Runtime, phân phối Domain HTTPS & CI/CD, đến giám sát CloudWatch/SNS và kiểm soát ngân sách AWS Budgets).
 
+#### Sơ đồ Kiến trúc AWS Tổng thể (AWS Architecture Diagram)
+
+![Sơ đồ kiến trúc AWS của AI Exam Maker đánh số 1–16: Cognito, Nginx, API & Worker trên EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch và CI/CD qua S3 & SSM](/images/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png)
+
+*Hình 1. Sơ đồ kiến trúc AWS tổng thể của AI Exam Maker (đánh số 1–16) triển khai tại ap-southeast-1 (Singapore), kết hợp Next.js, .NET 10 API & Worker, SQS, Bedrock, RDS PostgreSQL và CI/CD qua GitHub OIDC & SSM.*
+
 #### Cấu trúc nội dung Workshop (chuẩn FCAJ)
 
 1. [5.1. Tổng quan, Kiến trúc & Chi phí (Overview, Architecture & Cost)](5.1-Workshop-overview/)

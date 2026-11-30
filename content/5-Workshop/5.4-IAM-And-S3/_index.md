@@ -6,11 +6,11 @@ chapter : false
 pre : " <b> 5.4. </b> "
 ---
 
-In this section, we establish the identity and artifact-storage foundation required before launching compute or CI/CD workflows: the **GitHub OIDC Identity Provider** (`token.actions.githubusercontent.com`), **3 Least-Privilege IAM Roles** (`aem-*`) with zero long-lived access keys and zero SSH exposure, and **2 private S3 Artifact Buckets** (`aem-dev-backend-artifacts-9d07a0f131` & `exam-maker-frontend-cloudmiracle`).
+In this section, we establish the identity and artifact-storage foundation required before launching compute or CI/CD workflows: the **GitHub OIDC Identity Provider** (`token.actions.githubusercontent.com`), **3 Least-Privilege IAM Roles** (`aem-*`) with zero long-lived access keys and zero SSH exposure, and **2 private S3 Artifact Buckets** (`aem-dev-backend-artifacts-<unique-suffix>` & `aem-dev-frontend-artifacts-<unique-suffix>`).
 
 {{% notice info %}}
 **Why IAM Roles & S3 Buckets Are Provisioned in Section `5.4`:**
-The **EC2 instance (`5.9`)** must attach the **`aem-exammaker-ec2-role`** Instance Profile at launch so it can register with **SSM Fleet Manager**, read configuration from **SSM Parameter Store (`5.8`)**, invoke **SQS (`5.6`) / Bedrock**, and pull release packages from these **2 S3 Buckets**.
+The **EC2 instance (`5.9`)** must attach the **`aem-exammaker-ec2-role`** Instance Profile at launch so it can register with **SSM Fleet Manager**, read configuration from **SSM Parameter Store (`5.8`)**, push application logs to **CloudWatch Logs (`5.11`)**, invoke **SQS (`5.6`) / Bedrock**, and pull release packages from these **2 S3 Buckets**.
 {{% /notice %}}
 
 ---
@@ -38,11 +38,158 @@ Open **AWS IAM → Roles** and filter by prefix `aem-` to create and verify all 
 
 1. **`aem-exammaker-ec2-role`** *(Trusted entity: `AWS Service: ec2.amazonaws.com`)*:
    - Attaches AWS managed policy **`AmazonSSMManagedInstanceCore`** for SSH-free administration via **SSM Session Manager & Run Command** (port 22 remains closed).
-   - Scoped inline Least-Privilege policies granting access strictly to Amazon SQS (`exammaker-dev-ai-jobs`), 2 Amazon Bedrock inference profiles (`Claude Haiku 4.5` & `Claude Sonnet 4.6`), Cognito token verification, read-only SSM Parameter Store under `/exammaker/dev/*` (isolated from `/exammaker-ops/dev/*`), and S3 artifact downloads.
+   - Attaches a scoped inline Least-Privilege policy granting:
+     - **SQS:** receive, delete, and extend visibility timeout for messages on `exammaker-dev-ai-jobs`.
+     - **Amazon Bedrock:** invoke `bedrock:InvokeModel` on the configured inference profiles (`Claude Haiku 4.5` & `Claude Sonnet 4.6`).
+     - **SSM Parameter Store & KMS:** read-only access (`ssm:GetParametersByPath`, `ssm:GetParameters`, `ssm:GetParameter`) under `/exammaker/dev/*` (strictly isolated from `/exammaker-ops/dev/*`) plus `kms:Decrypt` for `SecureString` parameters.
+     - **S3 Artifact Read:** read-only access (`s3:GetObject`, `s3:ListBucket`) to the 2 private project S3 artifact buckets.
+     - **CloudWatch Logs:** `logs:CreateLogGroup`, `logs:CreateLogStream`, `logs:PutLogEvents`, and `logs:DescribeLogStreams` on Log Group `/exammaker/dev/app` so the API, Worker, and CloudWatch Agent can stream structured logs for the 4 Metric Filters in **Section 5.11**.
 2. **`aem-github-backend-deploy-role`** *(Trusted entity: `Web identity: token.actions.githubusercontent.com`)*:
-   - Trust Policy locked strictly to the project repository and `main` branch to upload `.NET 10` (`linux-arm64`) release packages to `aem-dev-backend-artifacts-9d07a0f131` and trigger deployments via **SSM Run Command**.
+   - Trust Policy locked strictly to the project repository and deployment branch (`main`) to upload `.NET 10` (`linux-arm64`) release packages to `aem-dev-backend-artifacts-<unique-suffix>` and trigger deployments via **SSM Run Command**.
 3. **`aem-github-frontend-deploy-role`** *(Trusted entity: `Web identity: token.actions.githubusercontent.com`)*:
-   - Trust Policy locked to the project repository and `main` branch to upload packaged Next.js Static Export (`out/`) builds with SHA-256 checksums to `exam-maker-frontend-cloudmiracle` and trigger **SSM Run Command** to switch the Nginx `current` symlink on EC2.
+   - Trust Policy locked strictly to the project repository and deployment branch (`main`) to upload packaged Next.js Static Export (`out/`) builds with SHA-256 checksums to `aem-dev-frontend-artifacts-<unique-suffix>` and trigger **SSM Run Command** to switch the Nginx `current` symlink on EC2.
+
+#### GitHub OIDC Trust Policy JSON Template
+
+When creating `aem-github-backend-deploy-role` and `aem-github-frontend-deploy-role`, scope the Trust Policy on both `aud` and `sub` (replace `<AWS_ACCOUNT_ID>`, `<GITHUB_ORG>`, and `<GITHUB_REPO>` with your own values):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::<AWS_ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+        },
+        "StringLike": {
+          "token.actions.githubusercontent.com:sub": "repo:<GITHUB_ORG>/<GITHUB_REPO>:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+```
+
+#### Inline Permissions Policy Template for `aem-exammaker-ec2-role`
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SqsQueueConsume",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": "arn:aws:sqs:ap-southeast-1:<AWS_ACCOUNT_ID>:exammaker-dev-ai-jobs"
+    },
+    {
+      "Sid": "BedrockInvokeModels",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel"
+      ],
+      "Resource": [
+        "arn:aws:bedrock:*:<AWS_ACCOUNT_ID>:inference-profile/global.anthropic.claude-*",
+        "arn:aws:bedrock:*::foundation-model/anthropic.claude-*"
+      ]
+    },
+    {
+      "Sid": "SsmAppConfigReadOnly",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath"
+      ],
+      "Resource": [
+        "arn:aws:ssm:ap-southeast-1:<AWS_ACCOUNT_ID>:parameter/exammaker/dev",
+        "arn:aws:ssm:ap-southeast-1:<AWS_ACCOUNT_ID>:parameter/exammaker/dev/*"
+      ]
+    },
+    {
+      "Sid": "S3ReleaseArtifactsRead",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>",
+        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>/*",
+        "arn:aws:s3:::aem-dev-frontend-artifacts-<unique-suffix>",
+        "arn:aws:s3:::aem-dev-frontend-artifacts-<unique-suffix>/*"
+      ]
+    },
+    {
+      "Sid": "CloudWatchAppLogWrite",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": "arn:aws:logs:ap-southeast-1:<AWS_ACCOUNT_ID>:log-group:/exammaker/dev/app:*"
+    }
+  ]
+}
+```
+
+#### Inline Permissions Policy Template for GitHub OIDC Deploy Roles
+
+Each deploy role is restricted to uploading release artifacts to its designated S3 bucket and invoking `AWS-RunShellScript` via SSM Run Command on the target EC2 instance:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UploadReleaseArtifactToS3",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>",
+        "arn:aws:s3:::aem-dev-backend-artifacts-<unique-suffix>/*"
+      ]
+    },
+    {
+      "Sid": "TriggerSsmRunCommandOnTargetEc2",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:SendCommand"
+      ],
+      "Resource": [
+        "arn:aws:ssm:ap-southeast-1::document/AWS-RunShellScript",
+        "arn:aws:ec2:ap-southeast-1:<AWS_ACCOUNT_ID>:instance/*"
+      ]
+    },
+    {
+      "Sid": "ReadSsmCommandInvocationStatus",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetCommandInvocation",
+        "ssm:ListCommandInvocations"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+```
 
 ![Verify all 3 aem-* IAM Roles in AWS IAM](/images/5.14_2-iam-roles.png)
 
@@ -56,9 +203,9 @@ Open **AWS IAM → Roles** and filter by prefix `aem-` to create and verify all 
 
 ### 3. Create 2 Private S3 Artifact Buckets (Backend & Frontend)
 
-The platform uses 2 private S3 buckets in **`ap-southeast-1`** to store versioned release packages for repeatable deployments and instant rollbacks:
-* **`aem-dev-backend-artifacts-9d07a0f131`**: Stores `.NET 10 API`, `.NET 10 Worker`, and `EF Core migration bundle` release archives.
-* **`exam-maker-frontend-cloudmiracle`**: Stores packaged `Next.js` static export (`out/`) release archives.
+The platform uses 2 private S3 buckets in **`ap-southeast-1`** to store versioned release packages for repeatable deployments and instant rollbacks. Since S3 bucket names are globally unique, replace `<unique-suffix>` with your own identifier:
+* **`aem-dev-backend-artifacts-<unique-suffix>`**: Stores `.NET 10 API`, `.NET 10 Worker`, and `EF Core migration bundle` release archives.
+* **`aem-dev-frontend-artifacts-<unique-suffix>`**: Stores packaged `Next.js` static export (`out/`) release archives.
 
 #### Step 1: Create the S3 Buckets in `ap-southeast-1`
 
@@ -66,9 +213,9 @@ The platform uses 2 private S3 buckets in **`ap-southeast-1`** to store versione
 2. Configure the bucket identity:
    * *AWS Region:* `Asia Pacific (Singapore) ap-southeast-1`
    * *Bucket type:* `General purpose` · **Namespace:** `Global namespace`
-   * *Bucket name:* `aem-dev-backend-artifacts-9d07a0f131` (and repeat for `exam-maker-frontend-cloudmiracle`).
+   * *Bucket name:* `aem-dev-backend-artifacts-<unique-suffix>` (and repeat for `aem-dev-frontend-artifacts-<unique-suffix>`).
 
-![Create S3 bucket aem-dev-backend-artifacts-9d07a0f131 in ap-southeast-1](/images/5-Workshop/5.8-IAM-And-S3-CD/19.png)
+![Create S3 Artifact Bucket for Backend in ap-southeast-1](/images/5-Workshop/5.8-IAM-And-S3-CD/19.png)
 
 *Figure 5.4-4. Creating the S3 Artifact Bucket in `ap-southeast-1`.*
 
@@ -85,7 +232,7 @@ The platform uses 2 private S3 buckets in **`ap-southeast-1`** to store versione
 
 #### Step 3: Verify Both Project S3 Artifact Buckets
 
-In **Amazon S3 → General purpose buckets**, confirm that both **`aem-dev-backend-artifacts-9d07a0f131`** and **`exam-maker-frontend-cloudmiracle`** are active in `ap-southeast-1`:
+In **Amazon S3 → General purpose buckets**, confirm that both the backend and frontend artifact buckets are active in `ap-southeast-1`:
 
 ![Project S3 buckets showing frontend and backend artifact stores](/images/5.13_1-s3-buckets.png)
 

@@ -29,15 +29,15 @@ Chạy bộ script kiểm chứng tự động từ thư mục gốc mã nguồn
 ### 2. Kiểm thử Luồng Nghiệp vụ & Đo lường Giám sát (End-to-End Validation)
 
 #### A. Kiểm thử xác thực & phân quyền RBAC (Cognito → Nginx → .NET 10 API)
-1. Truy cập `https://app.khaothiai.xyz/` và đăng nhập bằng tài khoản `teacher` qua Cognito Managed Login (PKCE).
+1. Truy cập `https://app.<your-domain>/` và đăng nhập bằng tài khoản `teacher` qua Cognito Managed Login (PKCE).
 2. Gửi request kiểm tra sức khỏe hệ thống và xác thực JWT:
 
 ```bash
 # Kiểm tra Health Endpoint của Backend API qua Nginx HTTPS
-curl -i https://app.khaothiai.xyz/api/health
+curl -i https://app.<your-domain>/api/health
 
 # Kiểm thử truy cập trái phép không có JWT (kỳ vọng trả về HTTP 401 Unauthorized)
-curl -i https://app.khaothiai.xyz/api/exams
+curl -i https://app.<your-domain>/api/exams
 ```
 
 #### B. Kiểm thử luồng sinh câu hỏi AI bất đồng bộ & kịch bản lỗi
@@ -53,7 +53,7 @@ curl -i https://app.khaothiai.xyz/api/exams
 
 ### 3. Minh chứng Sản phẩm Chạy Thực tế (Live Demo & Video)
 
-* *Đường dẫn sản phẩm thực tế (Live Production / Demo URL):* [https://app.khaothiai.xyz/](https://app.khaothiai.xyz/)
+* *Đường dẫn sản phẩm thực tế (Live Production / Demo URL):* `https://app.<your-domain>/`
 * *Video Demo vận hành thực tế:* *(Cập nhật link YouTube / Google Drive quay màn hình demo End-to-End của nhóm trước khi nộp cổng FCAJ Portal)*
 
 {{% notice warning %}}

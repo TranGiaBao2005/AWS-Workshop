@@ -6,7 +6,7 @@ chapter : false
 pre : " <b> 5.7. </b> "
 ---
 
-Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm thu xác thực O8), chúng ta thiết lập dịch vụ định danh **Amazon Cognito User Pool** (`exammaker-dev-users`) ở phân tầng **Essentials** (miễn phí ≤ 10.000 MAU), cấu hình ứng dụng trình duyệt **Public Single-Page Application (SPA)** (`exammaker-dev-spa`) sử dụng luồng OAuth 2.0 Authorization Code + PKCE (không dùng Client Secret), đăng ký đầy đủ Callback URL cho cả `localhost` và domain sản phẩm `https://app.khaothiai.xyz/auth/callback/`, đồng thời khởi tạo 3 nhóm phân quyền RBAC (`admin`, `head`, `teacher`).
+Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm thu xác thực O8), chúng ta thiết lập dịch vụ định danh **Amazon Cognito User Pool** (`exammaker-dev-users`) ở phân tầng **Essentials** (miễn phí ≤ 10.000 MAU), cấu hình ứng dụng trình duyệt **Public Single-Page Application (SPA)** (`exammaker-dev-spa`) sử dụng luồng OAuth 2.0 Authorization Code + PKCE (không dùng Client Secret), đăng ký đầy đủ Callback URL cho cả `localhost` và domain sản phẩm `https://app.<your-domain>/auth/callback/`, đồng thời khởi tạo 3 nhóm phân quyền RBAC (`admin`, `head`, `teacher`).
 
 ---
 
@@ -18,7 +18,7 @@ Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm 
 2. Cấu hình thông tin ứng dụng ban đầu:
   * *Application type:* `Single-page application (SPA)` (Public client an toàn cho trình duyệt, không sinh Client Secret).
   * *Name your application (App client):* `exammaker-dev-spa`.
-  * *User pool name:* `exammaker-dev-users` (Phân tầng `ESSENTIALS` — Free Tier ≤ 10.000 MAU, Domain prefix: `exammaker-dev-team2026`).
+  * *User pool name:* `exammaker-dev-users` (Phân tầng `ESSENTIALS` — Free Tier ≤ 10.000 MAU, Domain prefix: `exammaker-dev-<unique-prefix>`).
   * *Options for sign-in identifiers:* chọn `Email` (không phân biệt chữ hoa/thường — `CaseSensitive = false`).
 
 ![Khởi tạo Amazon Cognito User Pool và App Client SPA](/images/5-Workshop/5.2-Cognito/1.png)
@@ -41,13 +41,13 @@ Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm 
 #### Bước 1: Đăng ký Callback & Sign-out URLs cho Localhost và Production HTTPS
 
 1. Vào **Applications → App clients → `exammaker-dev-spa` → tab Login pages → Edit**.
-2. Thiết lập danh sách URL hợp lệ cho cả môi trường phát triển (`localhost`) và tên miền chính thức (`app.khaothiai.xyz`):
+2. Thiết lập danh sách URL hợp lệ cho cả môi trường phát triển (`localhost`) và tên miền chính thức (`app.<your-domain>`):
   * *Allowed callback URLs:*
      - `http://localhost:3000/auth/callback/`
-     - `https://app.khaothiai.xyz/auth/callback/`
+     - `https://app.<your-domain>/auth/callback/`
   * *Allowed sign-out URLs:*
      - `http://localhost:3000/`
-     - `https://app.khaothiai.xyz/`
+     - `https://app.<your-domain>/`
   * *Identity providers:* `Cognito user pool`.
 
 ![Cấu hình Allowed callback URLs và sign-out URLs](/images/5-Workshop/5.2-Cognito/2.png)
@@ -93,12 +93,12 @@ Sau khi hoàn tất, kiểm tra bảng **Groups** hiển thị đầy đủ 3 nh
 
 ### 4. Nghiệm thu Tổng thể Cấu hình Cognito trên AWS Console
 
-Trước khi ghi nhận **`UserPoolId` (`ap-southeast-1_NDMhfaryD`)** và **`AppClientId` (`7rc557lv89ureun840dm96e5r8`)** để nạp vào SSM Parameter Store ở **Mục 5.8**, thực hiện kiểm tra đối chiếu 3 màn hình tổng quan sau:
+Trước khi ghi nhận **`UserPoolId` (`ap-southeast-1_<POOL_ID>`)** và **`AppClientId` (`<APP_CLIENT_ID>`)** để nạp vào SSM Parameter Store ở **Mục 5.8**, thực hiện kiểm tra đối chiếu 3 màn hình tổng quan sau:
 
 | Thành phần | Kết quả cấu hình trên AWS (`ap-southeast-1`) | Trạng thái nghiệm thu |
 | :--- | :--- | :--- |
-| **User Pool** | `exammaker-dev-users` (`ap-southeast-1_NDMhfaryD`), Tier `ESSENTIALS`, 6 users mẫu | Đã kích hoạt tại Singapore |
-| **App Client** | Public SPA `exammaker-dev-spa` (`7rc557lv89ureun840dm96e5r8`), không có Client Secret | Đã bật PKCE & Callback HTTPS |
+| **User Pool** | `exammaker-dev-users` (`ap-southeast-1_<POOL_ID>`), Tier `ESSENTIALS`, tài khoản mẫu theo vai trò | Đã kích hoạt tại Singapore |
+| **App Client** | Public SPA `exammaker-dev-spa` (`<APP_CLIENT_ID>`), không có Client Secret | Đã bật PKCE & Callback HTTPS |
 | **RBAC Groups** | `admin` (`1`), `head` (`2`), `teacher` (`3`) | Khớp 100% với phân quyền API |
 
 ![Tổng quan Cognito User Pool exammaker-dev-users](/images/5.15_1-cognito-user-pool.png)
@@ -123,8 +123,8 @@ Trước khi ghi nhận **`UserPoolId` (`ap-southeast-1_NDMhfaryD`)** và **`App
 
 # Kiểm tra chi tiết User Pool và App Client trên AWS
 aws cognito-idp describe-user-pool-client \
-  --user-pool-id ap-southeast-1_NDMhfaryD \
-  --client-id 7rc557lv89ureun840dm96e5r8 \
+  --user-pool-id ap-southeast-1_<POOL_ID> \
+  --client-id <APP_CLIENT_ID> \
   --region ap-southeast-1 \
   --query 'UserPoolClient.{Name:ClientName,Flows:AllowedOAuthFlows,Scopes:AllowedOAuthScopes,Callbacks:CallbackURLs}'
 ```

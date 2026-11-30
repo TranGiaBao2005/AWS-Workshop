@@ -29,15 +29,15 @@ Run the automated verification scripts from the repository root (or AWS CloudShe
 ### 2. End-to-End Functional Testing & Observability Validation
 
 #### A. Authentication & RBAC Enforcement (Cognito → Nginx → .NET 10 API)
-1. Open `https://app.khaothiai.xyz/` and sign in with a `teacher` account through Cognito Managed Login (PKCE).
+1. Open `https://app.<your-domain>/` and sign in with a `teacher` account through Cognito Managed Login (PKCE).
 2. Validate API health and unauthorized request rejection:
 
 ```bash
 # Check Backend API health endpoint over Nginx HTTPS
-curl -i https://app.khaothiai.xyz/api/health
+curl -i https://app.<your-domain>/api/health
 
 # Verify unauthenticated request is rejected (expected HTTP 401 Unauthorized)
-curl -i https://app.khaothiai.xyz/api/exams
+curl -i https://app.<your-domain>/api/exams
 ```
 
 #### B. Asynchronous AI Generation & Failure Scenarios
@@ -53,7 +53,7 @@ curl -i https://app.khaothiai.xyz/api/exams
 
 ### 3. Live Product Verification (Live Demo & Video)
 
-* *Live Production / Demo URL:* [https://app.khaothiai.xyz/](https://app.khaothiai.xyz/)
+* *Live Production / Demo URL:* `https://app.<your-domain>/`
 * *Demo Walkthrough Video:* *(Attach the team's YouTube / Google Drive End-to-End walkthrough video link before submitting to FCAJ Portal)*
 
 {{% notice warning %}}

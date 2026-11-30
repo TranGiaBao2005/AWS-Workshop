@@ -43,7 +43,7 @@ Hệ thống Parameter Store cần lưu chính xác **Endpoint & mật khẩu c�
 #### Kiểm tra danh sách `My parameters` trên AWS Console & AWS CLI
 
 Hệ thống được nạp đầy đủ bộ tham số phân tách thành **2 nhánh phân quyền độc lập** (33 tham số tại thời điểm khởi tạo ban đầu, và **34 tham số** trên môi trường vận hành hiện tại sau khi bổ sung thêm tham số cấu hình ứng dụng):
-- **31–32 tham số ứng dụng** dưới nhánh **`/exammaker/dev/*`** (kết nối RDS, Cognito `ap-southeast-1_NDMhfaryD`, SQS `exammaker-dev-ai-jobs`, S3, Bedrock, hạn ngạch AI & giới hạn tần suất) — cấp quyền đọc (`ssm:GetParametersByPath`) cho `aem-exammaker-ec2-role`.
+- **31–32 tham số ứng dụng** dưới nhánh **`/exammaker/dev/*`** (kết nối RDS, Cognito `ap-southeast-1_<POOL_ID>`, SQS `exammaker-dev-ai-jobs`, S3, Bedrock, hạn ngạch AI & giới hạn tần suất) — cấp quyền đọc (`ssm:GetParametersByPath`) cho `aem-exammaker-ec2-role`.
 - **2 tham số mật khẩu quản trị vận hành (`SecureString`)** cô lập riêng dưới nhánh **`/exammaker-ops/dev/*`** để máy chủ EC2 runtime hoàn toàn không thể đọc được mật khẩu admin gốc của cơ sở dữ liệu.
 
 Các thông số kiểm soát chi phí AI quan trọng được khóa chặt trong SSM:

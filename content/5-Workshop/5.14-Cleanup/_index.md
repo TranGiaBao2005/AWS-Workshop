@@ -20,7 +20,7 @@ When you only choose `Stop temporarily` on **Amazon RDS (`exammaker-dev-pg`)**, 
 Amazon S3 does not allow deleting a non-empty bucket directly, so each bucket must be emptied (`Empty`) before deletion (`Delete`):
 
 1. Open **Amazon S3** → in the left navigation pane, select **General purpose buckets** `(1)`.
-2. Select the 2 project buckets in the `ap-southeast-1` region one by one `(2)`: **`exam-maker-frontend-cloudmiracle`** (static frontend release packages) and **`aem-dev-backend-artifacts-9d07a0f131`** (backend release artifacts).
+2. Select the 2 project buckets in the `ap-southeast-1` region one by one `(2)`: **`aem-dev-frontend-artifacts-<unique-suffix>`** (static frontend release packages) and **`aem-dev-backend-artifacts-<unique-suffix>`** (backend release artifacts).
 3. Click **Empty** `(3)` → enter `permanently delete` to remove all objects and versions inside.
 4. Return to the bucket list, select each bucket again, and click **Delete** `(4)` to permanently remove it.
 
@@ -53,12 +53,12 @@ Amazon S3 does not allow deleting a non-empty bucket directly, so each bucket mu
 #### Step 3: Terminate EC2 Instance & Check Unattached EBS Volumes (Created in Section 5.9)
 
 1. Open **EC2** → in the left navigation pane, select **Instances** `(1)`.
-2. Check the **`aem-exammaker-ec2`** (`t4g.small`, `i-00484b11875f35b8a`) instance `(2)`.
+2. Check the **`aem-exammaker-ec2`** (`t4g.small`, `<EC2_INSTANCE_ID>`) instance `(2)`.
 3. Click **Instance state** (next to **Actions**) `(3)` → select **Terminate (delete) instance** `(4)`.
 
 ![Select Terminate on EC2 instance aem-exammaker-ec2](/images/5-Workshop/5.9-Cleanup/04-ec2-select-terminate.png)
 
-4. In the **Terminate (delete) instance** confirmation dialog, verify `Termination protection: Disabled` and the default notice stating that the root EBS volume (`30 GiB gp3`, `vol-00d35c09d093a2927`) will be automatically deleted with the instance, then click **Terminate (delete)**.
+4. In the **Terminate (delete) instance** confirmation dialog, verify `Termination protection: Disabled` and the default notice stating that the root EBS volume (`30 GiB gp3`, `<EBS_VOLUME_ID>`) will be automatically deleted with the instance, then click **Terminate (delete)**.
 
 ![Confirm EC2 termination along with root EBS volume](/images/5-Workshop/5.9-Cleanup/05-ec2-confirm-terminate.png)
 
@@ -73,7 +73,7 @@ Amazon S3 does not allow deleting a non-empty bucket directly, so each bucket mu
 AWS charges **\$0.005/hour (~\$3.65/month)** for every Public IPv4 / Elastic IP address allocated to an account, even after the associated EC2 instance has been terminated.
 
 1. In the **EC2** console, scroll down the left menu to **Network & Security → Elastic IPs** `(1)`.
-2. Check the project's **`aem-exammaker-eip`** (`13.251.22.203`) address `(2)` *(ensure this is performed after the EC2 instance reaches `Terminated`, or select **Actions → Disassociate Elastic IP address** first)*.
+2. Check the project's **`aem-exammaker-eip`** (`<ELASTIC_IP>`) address `(2)` *(ensure this is performed after the EC2 instance reaches `Terminated`, or select **Actions → Disassociate Elastic IP address** first)*.
 3. Click **Actions** `(3)` → select **Release Elastic IP addresses** `(4)` → click **Release** to return the IP address to AWS.
 
 ![Release Elastic IP aem-exammaker-eip](/images/5-Workshop/5.9-Cleanup/06-eip-release.png)
@@ -91,7 +91,7 @@ AWS charges **\$0.005/hour (~\$3.65/month)** for every Public IPv4 / Elastic IP 
 2. **Clean Up Remaining Configuration, Identity, Networking & Monitoring Services (100% Aligned with Sections 5.3 to 5.12):**
    - **Amazon CloudWatch & SNS (Section 5.11):** delete the 10 `exammaker-dev-*` Alarms, delete the `/exammaker/dev/app` Log Group (and its 4 Metric Filters), and delete the `exammaker-dev-alerts` SNS Topic.
    - **Amazon SQS (Section 5.6):** delete the 2 queues `exammaker-dev-ai-jobs` and `exammaker-dev-ai-jobs-dlq`.
-   - **Amazon Cognito (Section 5.7):** delete the Cognito Domain prefix `exammaker-dev-team2026`, then delete the `exammaker-dev-users` User Pool (`ap-southeast-1_NDMhfaryD`).
+   - **Amazon Cognito (Section 5.7):** delete the Cognito Domain prefix `exammaker-dev-<unique-prefix>`, then delete the `exammaker-dev-users` User Pool (`ap-southeast-1_<POOL_ID>`).
    - **AWS Systems Manager Parameter Store (Section 5.8):** delete all 32 configuration parameters under `/exammaker/dev/*` and 2 operational secrets under `/exammaker-ops/dev/*`.
    - **AWS IAM & GitHub OIDC (Section 5.4):** delete the 3 project IAM roles (`aem-exammaker-ec2-role`, `aem-github-backend-deploy-role`, `aem-github-frontend-deploy-role`) and remove the `token.actions.githubusercontent.com` OIDC Identity Provider.
    - **Amazon VPC (Section 5.3):** once EC2 and RDS are terminated, navigate to **VPC → Your VPCs**, select **`aem-demo-vpc`** (`10.20.0.0/16`) → **Actions → Delete VPC** (automatically removing the 3 Subnets `aem-public-a`, `aem-private-a`, `aem-private-b`, 2 Route Tables `aem-public-rt`, `aem-private-rt`, Internet Gateway `aem-demo-igw`, and 2 Security Groups `aem-ec2-sg`, `aem-rds-sg`).

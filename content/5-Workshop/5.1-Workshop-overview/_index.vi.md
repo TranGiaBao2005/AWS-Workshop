@@ -33,7 +33,7 @@ Sau khi hoàn thành các phần thực hành từ `5.3` đến `5.12`, người
 
 *Hình 1. Sơ đồ kiến trúc AI Exam Maker chính thức của nhóm (đánh số 1–16). EC2 `t4g.small` (ARM64) chạy frontend, API và Worker; RDS PostgreSQL 16 dùng `db.t4g.micro`, Single-AZ.*
 
-Toàn bộ hạ tầng đặt tại **`ap-southeast-1` (Singapore)**. Máy chủ EC2 nằm trong Public Subnet gắn Elastic IP (`13.251.22.203`), còn RDS nằm trong 2 Private Subnets. Tên miền ứng dụng (`app.khaothiai.xyz`) trỏ về Elastic IP và Nginx xử lý HTTPS bằng chứng chỉ Let's Encrypt.
+Toàn bộ hạ tầng đặt tại **`ap-southeast-1` (Singapore)**. Máy chủ EC2 nằm trong Public Subnet gắn Elastic IP (`<ELASTIC_IP>`), còn RDS nằm trong 2 Private Subnets. Tên miền ứng dụng (`app.<your-domain>`) trỏ về Elastic IP và Nginx xử lý HTTPS bằng chứng chỉ Let's Encrypt.
 
 | Thành phần AWS | Trách nhiệm trong hệ thống | Mục thực hành tương ứng |
 | :--- | :--- | :--- |
@@ -71,7 +71,28 @@ Bản triển khai hiện tại chủ động không dùng CloudFront, ALB, NAT 
 
 - Khi có thay đổi trên nhánh `main`, workflow frontend build Next.js ra `out/`, đóng gói kèm checksum SHA-256, tải lên S3 riêng tư và dùng SSM Run Command yêu cầu EC2 tải về, kiểm tra, giải nén và trỏ symlink `current` (giữ tối đa **5 bản release** để rollback nhanh).
 - Workflow backend riêng biệt build API & Worker cho `linux-arm64` kèm EF Core migration bundle và triển khai qua S3 & SSM.
-- **Dự toán & Kiểm soát chi phí (2 Tháng):** Tổng dự toán hạ tầng & Bedrock là **\$101.30 tạm tính + \$45.00 dự phòng = \$146.30 ≤ \$200.00** (~\$166.90 nếu chạy EC2/RDS 24/7). Kết hợp hạn ngạch ứng dụng, trần token, AWS Budgets (`50%`, `80%`, `100%`, `Forecasted 80%`) và quy trình dọn dẹp triệt để (Mục 5.14).
+- **Dự toán & Kiểm soát chi phí (2 Tháng — đồng bộ `context.md`):**
+
+| Hạng mục | Cơ sở dự toán | USD/tháng | USD/2 tháng |
+| :--- | :--- | ---: | ---: |
+| **EC2** | `t4g.small`, khoảng 480 giờ/tháng (16 giờ/ngày) | 10.18 | 20.36 |
+| **EBS** | `gp3`, 30 GB | 2.88 | 5.76 |
+| **IPv4 công khai / Elastic IP** | 1 địa chỉ, tính cả thời gian EC2 dừng | 3.65 | 7.30 |
+| **RDS PostgreSQL** | `db.t4g.micro`, Single-AZ, khoảng 480 giờ/tháng | 9.60 | 19.20 |
+| **RDS storage và backup** | 20 GB cùng phần snapshot dự trù | 3.24 | 6.48 |
+| **S3** | Lưu release và các request triển khai ở quy mô nhỏ | 0.40 | 0.80 |
+| **Cognito** | Dự kiến trong hạn miễn phí của Essentials ở quy mô demo | 0.00 | 0.00 |
+| **SQS và DLQ** | Dự kiến trong hạn 1 triệu request miễn phí/tháng | 0.00 | 0.00 |
+| **CloudWatch** | Dự trù log, metric và alarm, retention log 7 ngày | 1.50 | 3.00 |
+| **Bedrock** | Khoảng 500 job dev (\$0.024/job) và 100 job demo (\$0.072/job)/tháng | 19.20 | 38.40 |
+| **Cộng vận hành** | | **50.65** | **101.30** |
+| **Domain** | Dự trù một lần cho tên miền | — | 10.00 |
+| **Dự phòng** | Dự phòng tăng tải, token, thời gian chạy hoặc chi phí ngoài giả định | — | 45.00 |
+| **Tổng dự toán** | | | **156.30** |
+| **Hạn mức AWS credit** | | | **200.00** |
+| **Phần còn lại so với hạn mức** | | | **43.70** |
+
+  - **Kịch bản chạy EC2 và RDS 24/7 (730 giờ/tháng):** Chi phí EC2 tăng thêm khoảng **\$10.60** và RDS tăng thêm **\$10.00**, nâng tổng dự toán 2 tháng lên **\$176.90** (đã gồm dự phòng \$45.00), vẫn còn dư **\$23.10** dưới trần **\$200.00**. Kết hợp hạn ngạch ứng dụng (10 lượt/người/ngày, tối đa 10 câu/lượt), trần token (100.000 token/người/ngày, 500.000 token/ngày toàn hệ thống), AWS Budgets (`50%`, `80%`, `100%`, `Forecasted 80%`) và quy trình dọn dẹp triệt để (Mục 5.14).
 
 ---
 

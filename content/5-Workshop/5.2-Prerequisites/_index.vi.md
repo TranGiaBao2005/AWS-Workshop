@@ -28,13 +28,13 @@ Khác với cách làm rời rạc, trong Workshop này bạn sẽ tự tay thi�
 | Thứ tự | Mục | Nhóm tài nguyên AWS khởi tạo | Định danh chuẩn trên AWS (`ap-southeast-1`) | Phụ thuộc bắt buộc |
 | :---: | :---: | :--- | :--- | :--- |
 | **1** | **5.3** | **VPC, Subnets, Route Tables & SGs** | `aem-demo-vpc` (`10.20.0.0/16`), `aem-public-a` (`10.20.1.0/24`), `aem-private-a` (`10.20.11.0/24`), `aem-private-b` (`10.20.12.0/24`), `aem-demo-igw`, `aem-ec2-sg`, `aem-rds-sg` (**0 NAT Gateway**) | Nền móng gốc (Bắt buộc làm đầu tiên) |
-| **2** | **5.4** | **IAM Roles, GitHub OIDC & S3 Buckets** | OIDC `token.actions.githubusercontent.com`, 3 roles (`aem-exammaker-ec2-role`, `aem-github-backend-deploy-role`, `aem-github-frontend-deploy-role`), 2 S3 buckets (`aem-dev-backend-artifacts-9d07a0f131`, `exam-maker-frontend-cloudmiracle`) | Cần có trước khi tạo EC2 & chạy CI/CD |
+| **2** | **5.4** | **IAM Roles, GitHub OIDC & S3 Buckets** | OIDC `token.actions.githubusercontent.com`, 3 roles (`aem-exammaker-ec2-role`, `aem-github-backend-deploy-role`, `aem-github-frontend-deploy-role`), 2 S3 buckets (`aem-dev-backend-artifacts-<unique-suffix>`, `aem-dev-frontend-artifacts-<unique-suffix>`) | Cần có trước khi tạo EC2 & chạy CI/CD |
 | **3** | **5.5** | **Amazon RDS PostgreSQL 16** | `exammaker-dev-db-subnets`, `exammaker-dev-pg` (`db.t4g.micro`, `20 GiB gp3`, Single-AZ, Private Subnets) | Phụ thuộc VPC, Private Subnets & `aem-rds-sg` (**5.3**) |
 | **4** | **5.6** | **Amazon SQS & Dead-Letter Queue** | `exammaker-dev-ai-jobs-dlq` & `exammaker-dev-ai-jobs` (`Visibility = 300s`, `Long Polling = 20s`, `maxReceiveCount = 3`) | Cần tạo DLQ trước Main Queue; cấp URL cho SSM |
 | **5** | **5.7** | **Amazon Cognito & 3 RBAC Groups** | User Pool `exammaker-dev-users`, Public SPA Client `exammaker-dev-spa` (PKCE), 3 groups (`admin`, `head`, `teacher`) | Cấp `UserPoolId` & `ClientId` cho SSM và Frontend |
 | **6** | **5.8** | **SSM Parameter Store** | **34 tham số** (`32` dưới `/exammaker/dev/*` + `2` dưới `/exammaker-ops/dev/*`) ở Tier `Standard` (\$0) | Phụ thuộc Endpoint/ID từ **5.4, 5.5, 5.6, 5.7** |
-| **7** | **5.9** | **EC2, EBS, Elastic IP & SSM Runtime** | `aem-exammaker-ec2` (`t4g.small`, `30 GiB gp3` mã hóa), `aem-exammaker-eip` (`13.251.22.203`), SSM Managed Node `Online` | Phụ thuộc Public Subnet & SG (**5.3**), IAM Role (**5.4**), SSM Params (**5.8**) |
-| **8** | **5.10** | **Domain HTTPS (Nginx) & CI/CD** | DNS `app.khaothiai.xyz` → EIP, Nginx + Certbot HTTPS trên EC2, GitHub Actions deploy qua S3 & SSM Run Command | Phụ thuộc OIDC/S3 (**5.4**), Cognito Callback (**5.7**), EC2/SSM (**5.9**) |
+| **7** | **5.9** | **EC2, EBS, Elastic IP & SSM Runtime** | `aem-exammaker-ec2` (`t4g.small`, `30 GiB gp3` mã hóa), `aem-exammaker-eip` (`<ELASTIC_IP>`), SSM Managed Node `Online` | Phụ thuộc Public Subnet & SG (**5.3**), IAM Role (**5.4**), SSM Params (**5.8**) |
+| **8** | **5.10** | **Domain HTTPS (Nginx) & CI/CD** | DNS `app.<your-domain>` → EIP, Nginx + Certbot HTTPS trên EC2, GitHub Actions deploy qua S3 & SSM Run Command | Phụ thuộc OIDC/S3 (**5.4**), Cognito Callback (**5.7**), EC2/SSM (**5.9**) |
 | **9** | **5.11** | **CloudWatch & Amazon SNS** | SNS `exammaker-dev-alerts`, Log Group `/exammaker/dev/app` (7 ngày), 4 Metric Filters, **10/10 Standard Alarms** | Phụ thuộc metrics/logs từ RDS (**5.5**), SQS (**5.6**), EC2 (**5.9**), App (**5.10**) |
 | **10** | **5.12** | **AWS Budgets (\$200/Quý)** | `exammaker-200usd-budget` (`Quarterly`, `Fixed \$200.00`, `Unblended costs`, 4 ngưỡng cảnh báo email) | Khóa trần ngân sách toàn bộ tài nguyên **5.3 → 5.11** |
 
@@ -42,7 +42,7 @@ Khác với cách làm rời rạc, trong Workshop này bạn sẽ tự tay thi�
 
 ### 3. Tên miền, Kho mã nguồn GitHub & Công cụ Máy trạm (Local Tools)
 
-* *Tên miền (Custom Domain):* Đã sở hữu tên miền (ví dụ `khaothiai.xyz`) để cấu hình bản ghi DNS `A` cho `app.khaothiai.xyz` trỏ về Elastic IP của máy chủ EC2 ở mục `5.10`.
+* *Tên miền (Custom Domain):* Đã sở hữu tên miền (ví dụ `<your-domain>`) để cấu hình bản ghi DNS `A` cho `app.<your-domain>` trỏ về Elastic IP của máy chủ EC2 ở mục `5.10`.
 * *GitHub Repository:* Kho mã nguồn dự án có quyền cấu hình **GitHub Actions** để kết nối OIDC với AWS ở mục `5.4` và `5.10`.
 * *Công cụ dòng lệnh trên máy trạm (hoặc AWS CloudShell):*
 

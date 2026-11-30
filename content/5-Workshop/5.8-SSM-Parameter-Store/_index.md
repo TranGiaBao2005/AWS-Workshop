@@ -43,7 +43,7 @@ Parameter Store holds the live **RDS endpoint & password (`5.5`)**, **SQS queue 
 #### Verify `My parameters` in AWS Console & AWS CLI
 
 All configuration values are organized across **2 isolated security namespaces** (33 parameters at initial provisioning screenshot time, and **34 parameters** in the live account after adding one additional application parameter):
-- **31–32 application parameters** under **`/exammaker/dev/*`** (RDS connection, Cognito `ap-southeast-1_NDMhfaryD`, SQS `exammaker-dev-ai-jobs`, S3, Bedrock, AI quotas, and rate limits) — readable via `ssm:GetParametersByPath` by `aem-exammaker-ec2-role`.
+- **31–32 application parameters** under **`/exammaker/dev/*`** (RDS connection, Cognito `ap-southeast-1_<POOL_ID>`, SQS `exammaker-dev-ai-jobs`, S3, Bedrock, AI quotas, and rate limits) — readable via `ssm:GetParametersByPath` by `aem-exammaker-ec2-role`.
 - **2 operational secret parameters (`SecureString`)** isolated under **`/exammaker-ops/dev/*`** so the EC2 runtime role cannot read administrative database credentials.
 
 Key AI cost-guardrail parameters stored in SSM:

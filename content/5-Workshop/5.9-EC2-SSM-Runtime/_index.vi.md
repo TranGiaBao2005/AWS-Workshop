@@ -6,7 +6,7 @@ chapter: false
 pre: " <b> 5.9. </b> "
 ---
 
-Sau khi đã hoàn tất **VPC & Security Group `aem-ec2-sg` (`5.3`)**, **IAM Role `aem-exammaker-ec2-role` (`5.4`)** và **bộ tham số cấu hình SSM Parameter Store (`5.8`)**, trong phần này chúng ta triển khai và nghiệm thu máy chủ ứng dụng **Amazon EC2 (`aem-exammaker-ec2`)** sử dụng chip ARM64 Graviton `t4g.small`, ổ đĩa gốc EBS `30 GiB gp3` mã hóa, địa chỉ tĩnh Elastic IP `aem-exammaker-eip` (`13.251.22.203`) và quản trị hoàn toàn không cần SSH qua **AWS Systems Manager (SSM) Session Manager & Fleet Manager**.
+Sau khi đã hoàn tất **VPC & Security Group `aem-ec2-sg` (`5.3`)**, **IAM Role `aem-exammaker-ec2-role` (`5.4`)** và **bộ tham số cấu hình SSM Parameter Store (`5.8`)**, trong phần này chúng ta triển khai và nghiệm thu máy chủ ứng dụng **Amazon EC2 (`aem-exammaker-ec2`)** sử dụng chip ARM64 Graviton `t4g.small`, ổ đĩa gốc EBS `30 GiB gp3` mã hóa, địa chỉ tĩnh Elastic IP `aem-exammaker-eip` (`<ELASTIC_IP>`) và quản trị hoàn toàn không cần SSH qua **AWS Systems Manager (SSM) Session Manager & Fleet Manager**.
 
 ---
 
@@ -14,11 +14,11 @@ Sau khi đã hoàn tất **VPC & Security Group `aem-ec2-sg` (`5.3`)**, **IAM Ro
 
 | Thành phần | Cấu hình thực tế trên AWS | Vai trò & Kiểm chứng |
 | :--- | :--- | :--- |
-| **EC2 Instance** | `aem-exammaker-ec2` (`i-00484b11875f35b8a`), `t4g.small` (2 vCPUs, 2 GiB RAM, ARM64), Amazon Linux 2023 | Chạy đồng thời Nginx, Next.js static frontend, `.NET 10 API` và `.NET 10 Worker` |
-| **Vị trí mạng & Bảo mật** | Public Subnet `aem-public-a` (`ap-southeast-1a`, Private IP `10.20.1.145`), Security Group `aem-ec2-sg` | Chỉ mở cổng 80/443, đóng cổng 22 SSH, kết nối nội bộ sang RDS qua `aem-rds-sg` |
-| **Ổ đĩa gốc (Root EBS)** | `vol-00d35c09d093a2927`, `/dev/xvda`, `30 GiB gp3` (`3,000 IOPS`, `125 MiB/s`), `Encrypted = true` | Mã hóa toàn bộ dữ liệu ổ đĩa runtime bằng KMS mà không giảm hiệu năng |
-| **Địa chỉ IP tĩnh (Elastic IP)** | `aem-exammaker-eip` (`13.251.22.203`, `eipalloc-0a89b22b012d8939d`) | Giữ cố định địa chỉ IPv4 công khai cho bản ghi DNS `app.khaothiai.xyz` khi khởi động lại máy |
-| **Định danh & Quản trị** | Instance Profile `aem-exammaker-ec2-role`, SSM Managed Node `PingStatus = Online` (Agent `3.3.5828.0`) | Vận hành qua SSM Session Manager và nhận gói deploy tự động từ SSM Run Command |
+| **EC2 Instance** | `aem-exammaker-ec2` (`<EC2_INSTANCE_ID>`), `t4g.small` (2 vCPUs, 2 GiB RAM, ARM64), Amazon Linux 2023 | Chạy đồng thời Nginx, Next.js static frontend, `.NET 10 API` và `.NET 10 Worker` |
+| **Vị trí mạng & Bảo mật** | Public Subnet `aem-public-a` (`ap-southeast-1a`, Private IP `10.20.1.x`), Security Group `aem-ec2-sg` | Chỉ mở cổng 80/443, đóng cổng 22 SSH, kết nối nội bộ sang RDS qua `aem-rds-sg` |
+| **Ổ đĩa gốc (Root EBS)** | `<EBS_VOLUME_ID>`, `/dev/xvda`, `30 GiB gp3` (`3,000 IOPS`, `125 MiB/s`), `Encrypted = true` | Mã hóa toàn bộ dữ liệu ổ đĩa runtime bằng KMS mà không giảm hiệu năng |
+| **Địa chỉ IP tĩnh (Elastic IP)** | `aem-exammaker-eip` (`<ELASTIC_IP>`, `<EIP_ALLOCATION_ID>`) | Giữ cố định địa chỉ IPv4 công khai cho bản ghi DNS `app.<your-domain>` khi khởi động lại máy |
+| **Định danh & Quản trị** | Instance Profile `aem-exammaker-ec2-role`, SSM Managed Node `PingStatus = Online` | Vận hành qua SSM Session Manager và nhận gói deploy tự động từ SSM Run Command |
 
 ---
 
@@ -31,7 +31,7 @@ Sau khi đã hoàn tất **VPC & Security Group `aem-ec2-sg` (`5.3`)**, **IAM Ro
 
 *Hình 5.9-1. Máy chủ `aem-exammaker-ec2` (`t4g.small`) ở trạng thái Running và vượt qua đầy đủ các bài kiểm tra sức khỏe.*
 
-3. Tại tab **Details / Overview** của instance, kiểm tra địa chỉ Public IPv4 (`13.251.22.203`), Private IPv4 (`10.20.1.145`), Availability Zone (`ap-southeast-1a`) và IAM Role gắn kèm:
+3. Tại tab **Details / Overview** của instance, kiểm tra địa chỉ Public IPv4 (`<ELASTIC_IP>`), Private IPv4 (`10.20.1.x`), Availability Zone (`ap-southeast-1a`) và IAM Role gắn kèm:
 
 ![Tổng quan thông tin mạng và định danh của EC2 aem-exammaker-ec2](/images/5.12_2-ec2-instance-overview.png)
 
@@ -51,8 +51,8 @@ Chuyển sang tab **Storage** của máy chủ `aem-exammaker-ec2`, xác nhận 
 
 #### Bước 2: Cấp phát & Gắn địa chỉ tĩnh Elastic IP (`aem-exammaker-eip`)
 
-1. Mở **EC2 → Network & Security → Elastic IPs → Allocate Elastic IP address** và đặt thẻ tên **`aem-exammaker-eip`** (`13.251.22.203`).
-2. Chọn **Actions → Associate Elastic IP address** để gắn cố định `aem-exammaker-eip` vào máy chủ `aem-exammaker-ec2`. Việc dùng Elastic IP đảm bảo tên miền HTTPS (`app.khaothiai.xyz`) ở Mục 5.10 không bị đổi IP khi dừng/khởi động lại máy chủ.
+1. Mở **EC2 → Network & Security → Elastic IPs → Allocate Elastic IP address** và đặt thẻ tên **`aem-exammaker-eip`** (`<ELASTIC_IP>`).
+2. Chọn **Actions → Associate Elastic IP address** để gắn cố định `aem-exammaker-eip` vào máy chủ `aem-exammaker-ec2`. Việc dùng Elastic IP đảm bảo tên miền HTTPS (`app.<your-domain>`) ở Mục 5.10 không bị đổi IP khi dừng/khởi động lại máy chủ.
 
 ---
 
@@ -86,5 +86,5 @@ aws ssm describe-instance-information \
 {{% notice tip %}}
 **Tối ưu Chi phí & Bảo mật Vận hành (Cost & Security Pillars):**
 - Kiến trúc ARM64 Graviton (`t4g.small`) mang lại hiệu năng/chi phí cao hơn ~20% so với dòng x86 tương đương, đủ sức gánh đồng thời Nginx, static frontend, `.NET 10 API` và `.NET 10 Worker` trong ngân sách \$200.
-- Quản trị qua **SSM Session Manager** kết hợp ổ đĩa **EBS `gp3` mã hóa** và **IAM Instance Profile** giúp loại bỏ hoàn toàn bề mặt tấn công брут-force SSH trên cổng 22.
+- Quản trị qua **SSM Session Manager** kết hợp ổ đĩa **EBS `gp3` mã hóa** và **IAM Instance Profile** giúp loại bỏ hoàn toàn bề mặt tấn công brute-force SSH trên cổng 22.
 {{% /notice %}}

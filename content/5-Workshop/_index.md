@@ -13,6 +13,12 @@ In this workshop, we architect, provision, validate, and tear down the end-to-en
 
 All hands-on implementation sections from **`5.3` through `5.12`** are deduplicated and ordered strictly by **AWS resource dependencies** (starting from foundational VPC networking and Security Groups, IAM/OIDC & S3 artifact storage, RDS PostgreSQL, SQS queues, Cognito authentication, SSM Parameter Store configuration, EC2/SSM runtime, Domain HTTPS & CI/CD delivery, to CloudWatch/SNS observability and AWS Budgets cost guardrails).
 
+#### Overall AWS Architecture Diagram
+
+![AWS Architecture Diagram of AI Exam Maker numbered 1–16: Cognito, Nginx, API & Worker on EC2, SQS, Bedrock, RDS PostgreSQL, Parameter Store, CloudWatch, and CI/CD via S3 & SSM](/images/5-Workshop/5.1-Workshop-overview/ai-exam-maker-aws-numbered.png)
+
+*Figure 1. End-to-end AWS architecture diagram of AI Exam Maker (numbered 1–16) deployed in ap-southeast-1 (Singapore), combining Next.js static frontend, .NET 10 API & Worker, SQS, Bedrock, RDS PostgreSQL, and CI/CD via GitHub OIDC & SSM.*
+
 #### Workshop Structure (FCAJ Standard)
 
 1. [5.1. Overview, Architecture & Cost](5.1-Workshop-overview/)

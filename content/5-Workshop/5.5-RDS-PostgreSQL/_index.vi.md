@@ -119,5 +119,5 @@ aws rds describe-db-instances \
 {{% notice tip %}}
 **Tối ưu Chi phí & Bảo mật (Cost & Security Pillars):**
 - Đặt RDS hoàn toàn trong **2 Private Subnets** (`PubliclyAccessible = false`) và không dùng NAT Gateway giúp tiết kiệm hơn **\$32/tháng** mà vẫn cô lập hoàn toàn CSDL khỏi Internet.
-- Tắt **RDS Extended Support** và chọn **Single-AZ `db.t4g.micro`** giúp giữ chi phí CSDL ở mức **~\$0.020/giờ (~\$14.50/tháng)**, đồng thời khóa trần Storage Autoscaling ở `40 GiB`.
+- Tắt **RDS Extended Support** và chọn **Single-AZ `db.t4g.micro`** giúp giữ chi phí instance ở mức **~\$0.020/giờ** (**\$9.60/tháng** theo lịch vận hành 480 giờ/tháng, cộng **\$3.24/tháng** cho 20 GB storage & backup snapshot như trong `context.md`), đồng thời khóa trần Storage Autoscaling ở `40 GiB`.
 {{% /notice %}}

@@ -182,7 +182,7 @@ The estimate covers two months of development and demonstration in `ap-southeast
 | **AI Volume** | ~4,000 input + 4,000 output tokens/job; 500 dev jobs/month on Claude Haiku 4.5 and 100 demo jobs/month on Claude Sonnet 4.6 |
 | **Storage** | RDS `gp3` 20 GB + 5 GB manual snapshot; S3 up to 5 GB of release packages |
 | **Outbound Internet Access** | Through Internet Gateway with a public IPv4 address; no NAT Gateway |
-| **Exclusions** | Domain registration (~USD 10/year, paid to domain provider), taxes |
+| **Domain & Taxes** | One-time USD 10.00 domain allowance included in the total estimate (may be paid separately to registrar); taxes excluded |
 
 #### 6.2. Estimated Budget (2 Months)
 
@@ -197,11 +197,12 @@ The estimate covers two months of development and demonstration in `ap-southeast
 | **7** | Amazon CloudWatch | Logs kept 7 days, 10 alarms; small overage reserved | 3.00 |
 | **8** | Amazon Bedrock | Haiku 4.5: 500 jobs × $0.024; Sonnet 4.6: 100 jobs × $0.072; per month × 2 months | 38.40 |
 | **9** | Cognito, SQS, SNS, Parameter Store, KMS | Within Always Free limits; Parameter Store standard tier; AWS-managed KMS keys | 0.00 |
-| | **Subtotal** | | **101.30** |
+| | **Operating Subtotal** | **USD 50.65/month × 2 months** | **101.30** |
+| | **Domain** | One-time allowance for custom domain | **10.00** |
 | | **Reserve (22.5% of the credit)** | Covers longer running hours or more AI calls | **45.00** |
-| | **Total** | | **146.30 ≤ 200.00** |
+| | **Total Estimate** | **Remaining buffer: USD 43.70 below the USD 200.00 ceiling** | **156.30 ≤ 200.00** |
 
-If EC2 and RDS run 24/7 for the full two months, the cost increases by about **USD 20.60**, bringing the total to about **USD 166.90**, still within the USD 200 credit.
+If EC2 and RDS run 24/7 (730 hours/month) for the full two months, the cost increases by about **USD 20.60** (**USD 10.60** EC2 + **USD 10.00** RDS), bringing the total estimate to **USD 176.90** (including the USD 45.00 reserve), leaving **USD 23.10** below the **USD 200.00** credit ceiling.
 
 #### 6.3. Cost Control Measures
 - AWS Budgets sends email alerts at 50%, 80%, and 100% of USD 200, plus a forecast alert at 80%.

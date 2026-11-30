@@ -119,5 +119,5 @@ aws rds describe-db-instances \
 {{% notice tip %}}
 **Cost & Security Pillar Rationale:**
 - Isolating RDS strictly inside **2 Private Subnets** (`PubliclyAccessible = false`) without a NAT Gateway saves over **\$32/month** while blocking all public Internet access.
-- Disabling **RDS Extended Support** and using **Single-AZ `db.t4g.micro`** keeps compute costs around **~\$0.020/hour (~\$14.50/month)**, with Storage Autoscaling capped at `40 GiB`.
+- Disabling **RDS Extended Support** and using **Single-AZ `db.t4g.micro`** keeps instance compute costs at **~\$0.020/hour** (**\$9.60/month** on the 480 hours/month schedule, plus **\$3.24/month** for 20 GB storage & backup snapshot as specified in `context.md`), with Storage Autoscaling capped at `40 GiB`.
 {{% /notice %}}

@@ -61,7 +61,7 @@ Attach **4 automated email alerts** so the team receives early warnings before r
 
 # Or inspect the budget directly via AWS CLI
 aws budgets describe-budget \
-  --account-id 672049777115 \
+  --account-id <AWS_ACCOUNT_ID> \
   --budget-name exammaker-200usd-budget \
   --query 'Budget.{Name:BudgetName,TimeUnit:TimeUnit,Amount:BudgetLimit.Amount,Unit:BudgetLimit.Unit,IncludeCredit:CostTypes.IncludeCredit}'
 ```
