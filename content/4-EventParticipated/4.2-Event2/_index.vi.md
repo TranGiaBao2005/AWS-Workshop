@@ -1,12 +1,11 @@
 ---
-title: "Event 2"
+title: "Sự kiện 2: Meetup Xu Hướng & Thực Tiễn Cloud & AI Agent"
+menuTitle: "Sự kiện 2: FCAJ Meetup Cloud & AI Agent"
 date: 2026-10-24
 weight: 2
 chapter: false
 pre: " <b> 4.2. </b> "
 ---
-
-# Bài thu hoạch: Buổi Meetup "First Cloud AI Journey" (24/10/2026)
 
 ### 📌 Thông Tin Tổng Quan Sự Kiện
 
@@ -32,7 +31,7 @@ pre: " <b> 4.2. </b> "
 
 Buổi Meetup mang lại lượng kiến thức kỹ thuật rất cô đọng và thực chiến thông qua 5 phiên trình bày (sessions) chất lượng cao:
 
-#### 1. Session 1: Hear, Think, Speak - Xây dựng Voice-AI Contact Center Tiếng Việt trên AWS
+#### 1. Phiên 1: Hear, Think, Speak - Xây dựng Voice-AI Contact Center Tiếng Việt trên AWS
 ![Kiến trúc 3 mô hình xây dựng Voice Agent](/images/4-EventParticipated/4.2-Event2/event3-to-chuc-5.jpg)
 *Anh Kiệt Trần (Founder & AI Engineer tại Revve AI) phân tích trực quan sơ đồ 3 kiến trúc xây dựng Voice Agent: Cascade, Speech-to-Speech (S2S) và Full-duplex S2S.*
 
@@ -49,7 +48,7 @@ Buổi Meetup mang lại lượng kiến thức kỹ thuật rất cô đọng v
     * *Ngân sách độ trễ (Latency Budget):* Đích đến là đưa độ trễ toàn trình xuống ~1.8s để hội thoại không bị sượng; trong đó độ trễ trung vị của LLM (như self-hosted Gemma) chỉ được dao động quanh mức 0.24s – 1.15s.
 * **Live Demo:** Trình diễn trực tiếp cuộc gọi điện thoại tự động của Voice AI phỏng vấn sơ tuyển ứng viên vị trí Cloud Engineer hoàn toàn bằng tiếng Việt với giọng điệu, phản hồi ngữ cảnh và xử lý ngắt câu cực kỳ mượt mà.
 
-#### 2. Session 2: AWS Resource Access Manager (RAM) - Create Once, Share Everywhere
+#### 2. Phiên 2: AWS Resource Access Manager (RAM) – "Khởi tạo một nơi, chia sẻ toàn tổ chức"
 ![Thách thức Multi-Account và Giải pháp AWS RAM](/images/4-EventParticipated/4.2-Event2/event3-to-chuc-3.jpg)
 *Anh Long Huỳnh (Solutions Engineer tại Styl Solution) trình bày giải pháp chia sẻ tài nguyên qua AWS RAM, tối ưu chi phí và quản trị tập trung trong mô hình Multi-Account.*
 
@@ -64,7 +63,7 @@ Buổi Meetup mang lại lượng kiến thức kỹ thuật rất cô đọng v
   * **Mô hình bảo vệ kép (IAM Policies kết hợp SCPs):**
     * Tận dụng sự kết hợp chặt chẽ giữa IAM Resource Policy (cấp quyền cụ thể cho từng role) và Service Control Policies (SCPs) áp trần bảo mật từ cấp tổ chức, đảm bảo các tài khoản thành viên không thể vượt quyền hay cấu hình sai lệch hạ tầng dùng chung.
 
-#### 3. Session 3: AWS Pentest with AWS Continuum / Security Agent
+#### 3. Phiên 3: Đánh giá an ninh & Pentest với AWS Continuum / Security Agent
 ![Phiên hỏi đáp Q&A chuyên sâu về bảo mật](/images/4-EventParticipated/4.2-Event2/event3-to-chuc-4.jpg)
 *Anh Nguyễn Tuấn Thịnh (Security Engineer tại Styl Solution) giải đáp các câu hỏi kỹ thuật về việc ứng dụng AI Agent tự động rà soát an toàn IaC và pentest tự động trên SIT/UAT.*
 
@@ -78,7 +77,7 @@ Buổi Meetup mang lại lượng kiến thức kỹ thuật rất cô đọng v
     * Ứng dụng mô hình nền tảng Amazon Bedrock kết hợp khả năng suy luận tự chủ (Autonomous Reasoning) để lập kế hoạch và thực thi các bài kiểm thử bảo mật mà không cần can thiệp thủ công.
     * Đóng vai trò kẻ tấn công (Attacker) thực tế để tự động thực hiện Penetration Testing trên các môi trường thử nghiệm (SIT/UAT), phát hiện các lỗ hổng logic nghiệp vụ và cấu hình sai lệch trước khi ứng dụng được phát hành chính thức.
 
-#### 4. Session 4: Amazon Bedrock AgentCore - Nền tảng Đưa Agent lên Môi Trường Thực Tế
+#### 4. Phiên 4: Amazon Bedrock AgentCore - Nền tảng Đưa Agent lên Môi Trường Thực Tế
 ![Mô hình MicroVM và Ephemeral Context](/images/4-EventParticipated/4.2-Event2/event3-to-chuc-1.jpg)
 *Anh Xuân An (Leader AWS Student Builder Group HCMUTE) thuyết trình về kiến trúc MicroVM trên EC2 Spot và mô hình ngữ cảnh phiên làm việc độc lập của Agent.*
 
@@ -92,7 +91,7 @@ Buổi Meetup mang lại lượng kiến thức kỹ thuật rất cô đọng v
     * *Short-term Memory (Bộ nhớ ngắn hạn):* Xử lý đồng bộ (synchronous) ngay trong phiên hội thoại để duy trì mạch đối thoại tức thời giữa người dùng và tác tử.
     * *Long-term Memory (Bộ nhớ dài hạn):* Xử lý bất đồng bộ (asynchronous), tự động trích xuất các thông tin cốt lõi (sở thích, hồ sơ cá nhân, các quyết định quan trọng) và lưu vào Vector Database để tái sử dụng và hiểu sâu ngữ cảnh người dùng qua các phiên làm việc sau.
 
-#### 5. Session 5: Kiro Crew - Trợ Lý AI Đồng Hành Toàn Diện Cho Kỹ Sư Công Nghệ
+#### 5. Phiên 5: Kiro Crew - Trợ Lý AI Đồng Hành Toàn Diện Cho Kỹ Sư Công Nghệ
 ![Live demo quản trị Storage và Memory Breakdown](/images/4-EventParticipated/4.2-Event2/event3-to-chuc-6.jpg)
 *Anh Danh Hoàng Hiệu Nghi (AWS Community Builder) và anh Kiều Nguyễn Đăng Khoa (Tech Lead ACB) live demo giao diện Kiro Crew, phân tích chi tiết vùng lưu trữ Storage và quản trị token.*
 

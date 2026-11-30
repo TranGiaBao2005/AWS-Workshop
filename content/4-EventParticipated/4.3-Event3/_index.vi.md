@@ -1,12 +1,11 @@
 ---
-title: "Event 3"
+title: "Sự kiện 3: FCAJ Deep-Dive Workshop - Kiến trúc & Bảo mật AI Agent"
+menuTitle: "Sự kiện 3: FCAJ Deep-Dive Workshop"
 date: 2026-11-14
 weight: 3
 chapter: false
 pre: " <b> 4.3. </b> "
 ---
-
-# Bài thu hoạch: "Kiến trúc & Bảo mật AI Agent Cấp Doanh nghiệp trên AWS" (FCAJ AgentCore Deep-Dive)
 
 ### 📌 Thông Tin Tổng Quan Sự Kiện
 

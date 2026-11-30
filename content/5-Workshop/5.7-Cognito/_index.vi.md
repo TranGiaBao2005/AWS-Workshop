@@ -74,7 +74,7 @@ Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm 
 1. Trong User Pool `exammaker-dev-users`, vào menu trái **User management → Groups → Create group**.
 2. Nhập thông tin cho nhóm `admin` (tên nhóm viết thường hoàn toàn để khớp OpenAPI contract):
   * *Group name:* `admin`
-  * *Description:* `System administrators (publish, user/catalog management, fallback review)`
+  * *Description:* `System administrators (publish, user/catalog management, fallback review)` *(Quản trị viên hệ thống: công bố, quản lý người dùng & danh mục)*
   * *Precedence:* `1` (Độ ưu tiên cao nhất khi người dùng thuộc nhiều nhóm).
 
 ![Khởi tạo nhóm phân quyền admin với Precedence 1](/images/5-Workshop/5.2-Cognito/3.png)
@@ -82,8 +82,8 @@ Trong phần này (hợp nhất toàn bộ quy trình khởi tạo và nghiệm 
 #### Bước 2: Tạo tiếp `head`, `teacher` & Kiểm tra danh sách 3 Groups
 
 Lặp lại thao tác tạo 2 nhóm còn lại:
-- **Group 2 — `head`** (`Precedence = 2`): `Department heads (teacher permissions plus department review)`
-- **Group 3 — `teacher`** (`Precedence = 3`): `Teachers (generate AI questions, manage own questions and exams)`
+- **Group 2 — `head`** (`Precedence = 2`): `Department heads (teacher permissions plus department review)` *(Tổ trưởng bộ môn: quyền giáo viên kèm duyệt đề thi)*
+- **Group 3 — `teacher`** (`Precedence = 3`): `Teachers (generate AI questions, manage own questions and exams)` *(Giáo viên: sinh câu hỏi AI, quản lý câu hỏi & đề thi cá nhân)*
 
 Sau khi hoàn tất, kiểm tra bảng **Groups** hiển thị đầy đủ 3 nhóm theo đúng thứ tự ưu tiên `1 → 2 → 3`:
 

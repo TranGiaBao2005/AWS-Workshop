@@ -1,5 +1,6 @@
 ---
-title: "Event 1"
+title: "Sự kiện 1: Đối thoại cùng Dr. Werner Vogels (CTO Amazon)"
+menuTitle: "Sự kiện 1: Đối thoại Werner Vogels"
 date: 2026-10-02
 weight: 1
 chapter: false
@@ -9,8 +10,6 @@ pre: " <b> 4.1. </b> "
 {{% notice info %}}
 Bài thu hoạch ghi lại nội dung buổi gặp gỡ, tọa đàm chuyên sâu (**Fireside Chat**) trực tiếp giữa **Dr. Werner Vogels** (Phó Chủ tịch kiêm Giám đốc Công nghệ toàn cầu của Amazon.com) cùng cộng đồng **AWS Community & Builders** tại Việt Nam vào ngày **02/10/2026**. Bài viết tổng hợp các bài học lịch sử đắt giá về quy mô phân tán, sự ra đời của DynamoDB, văn hóa GameDays, triết lý "The Renaissance Developer" và tương lai kỹ thuật phần mềm trong kỷ nguyên Trí tuệ nhân tạo.
 {{% /notice %}}
-
-# Bài thu hoạch: "The Renaissance Developer & Building for People" – Đối thoại cùng Dr. Werner Vogels (CTO Amazon)
 
 ---
 

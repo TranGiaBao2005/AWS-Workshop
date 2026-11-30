@@ -1,5 +1,6 @@
 ---
-title: "Event 1"
+title: "Event 1: Fireside Chat with Dr. Werner Vogels (Amazon CTO)"
+menuTitle: "Event 1: Fireside Chat Werner Vogels"
 date: 2026-10-02
 weight: 1
 chapter: false
@@ -9,8 +10,6 @@ pre: " <b> 4.1. </b> "
 {{% notice info %}}
 This event report documents the executive fireside chat held directly with **Dr. Werner Vogels** (Vice President & Chief Technology Officer at Amazon.com) and the **AWS Community & Builders** in Vietnam on **October 02, 2026**. It captures foundational architectural lessons on distributed systems at planetary scale, the historical genesis of Amazon DynamoDB, the operational resilience of GameDays, the philosophy of "The Renaissance Developer," and the evolving role of software engineers in the Generative AI era.
 {{% /notice %}}
-
-# Executive Summary: "The Renaissance Developer & Building for People" – In Conversation with Dr. Werner Vogels (CTO of Amazon)
 
 ---
 

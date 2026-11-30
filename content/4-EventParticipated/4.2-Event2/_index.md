@@ -1,12 +1,11 @@
 ---
-title: "Event 2"
+title: "Event 2: First Cloud AI Journey Meetup - Cloud & AI Agent Trends"
+menuTitle: "Event 2: FCAJ Meetup Cloud & AI Agent"
 date: 2026-10-24
 weight: 2
 chapter: false
 pre: " <b> 4.2. </b> "
 ---
-
-# Harvest Report: "First Cloud AI Journey" Meetup (October 24, 2026)
 
 ### 📌 Event Overview
 

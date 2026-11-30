@@ -56,10 +56,10 @@ Trong kiến trúc AWS, **Amazon RDS PostgreSQL (`5.5`)** và **Amazon EC2 (`5.9
 ### 2. Thiết lập Security Groups theo Nguyên tắc Quyền tối thiểu (Least Privilege)
 
 Hệ thống sử dụng 2 Security Groups liên kết chặt chẽ theo mô hình **Security Group Chaining**:
-* **`aem-ec2-sg`** *(EC2 origin for AI Exam Maker)*:
+* **`aem-ec2-sg`** *(Security Group cho máy chủ EC2 AI Exam Maker)*:
   * **Inbound:** Chỉ mở cổng HTTP `TCP 80` (`0.0.0.0/0`) và HTTPS `TCP 443` (`0.0.0.0/0`).
   * **Bảo mật không SSH:** Tuyệt đối **không mở cổng `TCP 22` (SSH)** — mọi thao tác quản trị máy chủ đều đi qua **AWS Systems Manager Session Manager**.
-* **`aem-rds-sg`** *(PostgreSQL access from EC2 only)*:
+* **`aem-rds-sg`** *(Truy cập PostgreSQL bảo mật chỉ từ EC2)*:
   * **Inbound:** Chỉ mở cổng PostgreSQL `TCP 5432` với **Source** là chính ID của Security Group **`aem-ec2-sg`** (không mở theo IP tĩnh hay CIDR rộng).
 
 #### Bước 2: Kiểm tra ranh giới bảo mật của `aem-ec2-sg` và `aem-rds-sg`

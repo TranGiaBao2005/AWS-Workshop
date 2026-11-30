@@ -1,5 +1,5 @@
 ---
-title: "Các events đã tham gia"
+title: "Các sự kiện đã tham gia"
 date: 2024-01-01
 weight: 4
 chapter: false
@@ -8,7 +8,7 @@ pre: " <b> 4. </b> "
 
 Trong quá trình thực tập, em đã trực tiếp tham gia 3 sự kiện công nghệ nổi bật tại Văn phòng AWS Việt Nam (Bitexco Financial Tower). Mỗi sự kiện đều mang lại nhiều góc nhìn kiến trúc thực tế, bài học kỹ thuật chuyên sâu về Điện toán đám mây & AI Agent, cùng những kết nối đáng quý với cộng đồng AWS Builders.
 
-### [Event 1](4.1-Event1/)
+### [Sự kiện 1: Fireside Chat với Dr. Werner Vogels](4.1-Event1/)
 &emsp;**Tên sự kiện:** Fireside Chat with Dr. Werner Vogels: The Renaissance Developer & Building at Scale
 
 &emsp;**Thời gian:** 09:00 ngày 02/10/2026
@@ -23,7 +23,7 @@ Trong quá trình thực tập, em đã trực tiếp tham gia 3 sự kiện cô
 
 ---
 
-### [Event 2](4.2-Event2/)
+### [Sự kiện 2: FCAJ Meetup - Xu Hướng & Thực Tiễn Triển Khai Cloud & AI Agent](4.2-Event2/)
 &emsp;**Tên sự kiện:** First Cloud AI Journey Meetup: Xu Hướng & Thực Tiễn Triển Khai Cloud & AI Agent
 
 &emsp;**Thời gian:** 09:00 ngày 24/10/2026
@@ -38,7 +38,7 @@ Trong quá trình thực tập, em đã trực tiếp tham gia 3 sự kiện cô
 
 ---
 
-### [Event 3](4.3-Event3/)
+### [Sự kiện 3: FCAJ Deep-Dive Workshop - Enterprise AI Agent](4.3-Event3/)
 &emsp;**Tên sự kiện:** FCAJ Deep-Dive Workshop: Enterprise AI Agent Architecture, Memory & Security on AWS
 
 &emsp;**Thời gian:** 09:00 ngày 14/11/2026

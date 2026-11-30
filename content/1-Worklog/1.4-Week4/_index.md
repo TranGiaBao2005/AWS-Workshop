@@ -450,7 +450,7 @@ The **Amazon Lightsail Container Deployment** (Run Apps on Lightsail Container) 
 
 {{% notice info %}}
 The **Auto Scaling with EC2 Auto Scaling** (Scaling Applications with EC2 Auto Scaling) hands-on lab was conducted on **Wednesday (07/10/2026)** during **Week 4**. This page delivers a detailed step-by-step walkthrough covering explicit parameters, stress testing commands, troubleshooting resolutions, and all 44 verification screenshots.
-<br>🔗 **Lab Reference Material:** [Triển khai ứng dụng FCAJ Management với Auto Scaling Group](https://000006.awsfcaj.com/)
+<br>🔗 **Lab Reference Material:** [Deploying FCAJ Management Application with Auto Scaling Group](https://000006.awsfcaj.com/)
 {{% /notice %}}
 
 ### 🎯 Lab Objectives:

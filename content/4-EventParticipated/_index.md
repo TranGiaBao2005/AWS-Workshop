@@ -8,7 +8,7 @@ pre: " <b> 4. </b> "
 
 During my internship, I attended three major technical events in person at the AWS Vietnam Office (Bitexco Financial Tower). Each session delivered practical architectural insights, deep technical lessons across Cloud Computing & AI Agents, and meaningful networking with the AWS Builders community.
 
-### [Event 1](4.1-Event1/)  
+### [Event 1: Fireside Chat with Dr. Werner Vogels](4.1-Event1/)  
 &emsp;**Event Name:** Fireside Chat with Dr. Werner Vogels: The Renaissance Developer & Building at Scale  
 
 &emsp;**Date & Time:** 09:00, October 02, 2026  
@@ -23,7 +23,7 @@ During my internship, I attended three major technical events in person at the A
 
 ---
 
-### [Event 2](4.2-Event2/)  
+### [Event 2: FCAJ Meetup - Cloud & AI Agent Trends](4.2-Event2/)  
 &emsp;**Event Name:** First Cloud AI Journey Meetup: Trends & Real-world Practices in Cloud & AI Agent Deployment  
 
 &emsp;**Date & Time:** 09:00, October 24, 2026  
@@ -38,7 +38,7 @@ During my internship, I attended three major technical events in person at the A
 
 ---
 
-### [Event 3](4.3-Event3/)  
+### [Event 3: FCAJ Deep-Dive Workshop - Enterprise AI Agent](4.3-Event3/)  
 &emsp;**Event Name:** FCAJ Deep-Dive Workshop: Enterprise AI Agent Architecture, Memory & Security on AWS  
 
 &emsp;**Date & Time:** 09:00, November 14, 2026  

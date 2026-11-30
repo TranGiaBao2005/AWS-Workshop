@@ -1,12 +1,11 @@
 ---
-title: "Event 3"
+title: "Event 3: FCAJ Deep-Dive Workshop - Enterprise AI Agent Architecture"
+menuTitle: "Event 3: FCAJ Deep-Dive Workshop"
 date: 2026-11-14
 weight: 3
 chapter: false
 pre: " <b> 4.3. </b> "
 ---
-
-# Summary Report: "Enterprise AI Agent Architecture, Memory & Security on AWS" (FCAJ AgentCore Deep-Dive)
 
 ### 📌 Event Overview
 
