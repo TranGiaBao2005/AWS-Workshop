@@ -1,6 +1,6 @@
 ---
 title: "Blog 1: Giới thiệu AWS Continuum for Code Vulnerabilities"
-menuTitle: "Giới thiệu AWS Continuum for Code Vulnerabilities"
+menuTitle: "Blog 1: Giới thiệu AWS Continuum for Code Vulnerabilities"
 date: 2026-10-22
 weight: 1
 chapter: false

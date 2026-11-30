@@ -1,6 +1,6 @@
 ---
 title: "Blog 3: Giới thiệu AI Exam Maker: Sinh Câu hỏi bằng AI và Quản lý Đề thi trên AWS"
-menuTitle: "Giới thiệu AI Exam Maker"
+menuTitle: "Blog 3: Giới thiệu AI Exam Maker: Sinh Câu hỏi bằng AI và Quản lý Đề thi trên AWS"
 date: 2026-11-28
 weight: 3
 chapter: false

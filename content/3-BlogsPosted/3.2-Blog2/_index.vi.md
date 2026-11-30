@@ -1,6 +1,6 @@
 ---
 title: "Blog 2: Khi chưa có CloudFront: Phương án Triển khai Dự phòng với S3, Systems Manager và EC2"
-menuTitle: "Phương án dự phòng CloudFront với S3, SSM & EC2"
+menuTitle: "Blog 2: Khi chưa có CloudFront: Phương án Triển khai Dự phòng với S3, Systems Manager và EC2"
 date: 2026-11-26
 weight: 2
 chapter: false

@@ -1,6 +1,6 @@
 ---
 title: "Blog 2: When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2"
-menuTitle: "CloudFront Fallback with S3, SSM & EC2"
+menuTitle: "Blog 2: When CloudFront Is Not Available: A Fallback with S3, Systems Manager, and EC2"
 date: 2026-11-26
 weight: 2
 chapter: false
